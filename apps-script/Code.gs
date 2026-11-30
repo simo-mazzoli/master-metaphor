@@ -6,7 +6,9 @@
  *   studi        un paper/esperimento per riga: citazione, link, task, n. partecipanti
  *   dati_studio  misure e dati legati a uno studio: una riga per metafora x studio x campo
  *                (id_metafora, id_studio, campo, valore, scala, n_partecipanti, note)
- *   legenda      colori e spiegazioni dei tipi (campo, valore, etichetta, colore, descrizione, esempio)
+ *   legenda      colori e spiegazioni dei tipi (campo, valore, etichetta, colore, descrizione, esempio, pattern, ...)
+ *   interpretazioni  interpretazioni raccolte, una riga ciascuna, senza identificativi dei partecipanti.
+ *                RISERVATO: non è nella lettura pubblica, si legge solo con WRITE_TOKEN (POST action "interpretazioni").
  *
  * SETUP (una volta sola):
  *  1. Nel Sheet: Estensioni > Apps Script, incolla questo file al posto di Code.gs.
@@ -88,6 +90,12 @@ function doPost(e) {
     if (!expected || body.token !== expected) {
       return json_({ ok: false, error: 'Token non valido' });
     }
+    // Lettura riservata: le interpretazioni dei partecipanti non sono nella lettura pubblica (GET),
+    // si leggono solo con la password di scrittura.
+    if (body.action === 'interpretazioni') {
+      return json_({ ok: true, table: table_('interpretazioni') });
+    }
+
     lock.waitLock(10000);
 
     const sh = sheet_(MAIN_SHEET);

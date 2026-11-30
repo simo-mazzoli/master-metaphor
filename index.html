@@ -132,6 +132,36 @@
   .gi .side{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   @media (max-width:640px){.gi{grid-template-columns:1fr}.gi .side{justify-content:flex-start}}
 
+  #toolbarI{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+
+  /* popup di filtro sulle intestazioni */
+  th .fa{color:var(--accent);margin-left:4px}
+  th.active{color:var(--ink)}
+  .cpop{position:fixed;z-index:70;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);
+        width:min(330px,92vw);padding:12px 14px;display:flex;flex-direction:column;gap:9px;max-height:72vh;font-size:.92rem}
+  .cpop .cphead{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+  .cpop .cprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cpop .cprow button{padding:4px 10px;font-size:.85rem}
+  .cpop .cprow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .cpop .cplist{overflow:auto;display:grid;gap:1px;max-height:40vh;margin:0 -4px;padding:0 4px}
+  .cpop label.cpi{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px;cursor:pointer}
+  .cpop label.cpi:hover{background:var(--surface2)}
+  .cpop label.cpi input{accent-color:var(--accent)}
+  .cpop .cnt{color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+  .cpop input[type=search],.cpop input[type=number],.cpop input[type=text]{width:100%}
+  .cpop .row2{gap:8px}
+  .unlock{max-width:460px;margin:48px auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;display:grid;gap:12px}
+  .unlock h2{margin:0}
+  td.ti{min-width:300px;max-width:520px;font-family:var(--serif);font-size:1rem}
+  td.ti .pre,td.ti .post{color:var(--muted)}
+  td.ti b{font-weight:700}
+  td.ms{min-width:220px;max-width:340px;font-family:var(--serif);font-size:.9rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .pgmore{display:flex;justify-content:center;padding:14px}
+  table.fixed{table-layout:fixed}
+  table.fixed td.ti,table.fixed td.ms{min-width:0;max-width:none}
+  table.fixed th,table.fixed td{overflow-wrap:anywhere}
+  @media (max-width:760px){ table.fixed{table-layout:auto} }
+
   /* stato del tag e finestra di tagging */
   .badge{display:inline-block;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;border-radius:5px;padding:0 5px;line-height:1.55;
          color:var(--bc);border:1px solid var(--bc);background:color-mix(in srgb,var(--bc) 10%,transparent);white-space:nowrap}
@@ -205,12 +235,17 @@
   <header class="top">
     <div>
       <div class="eyebrow">Master dataset</div>
-      <h1>Metafore</h1>
+      <h1 id="h1">Metafore</h1>
+      <span class="seg" id="tabs" role="tablist" aria-label="Sezione" style="margin-top:10px">
+        <button id="tabM" type="button" role="tab" aria-pressed="true">Metafore</button>
+        <button id="tabI" type="button" role="tab" aria-pressed="false">Interpretazioni</button>
+      </span>
     </div>
     <div class="stats" id="stats" aria-live="polite"></div>
   </header>
 </div>
 
+<div id="secMeta">
 <div id="toolbar"><div class="wrap">
   <div class="bar">
     <div class="search">
@@ -259,6 +294,23 @@
   <div id="demoBanner" class="demo" hidden>Modalità demo: <code>API_URL</code> non è impostato, vedi dati di esempio e le modifiche non vengono salvate.</div>
   <div id="list"></div>
 </div></main>
+</div>
+
+<div id="secInt" hidden>
+  <div id="toolbarI"><div class="wrap">
+    <div class="bar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qi" type="search" placeholder="Cerca nelle interpretazioni e nelle frasi" aria-label="Cerca nelle interpretazioni">
+      </div>
+      <button id="btnIReload" type="button" class="ghost" title="Ricarica le interpretazioni" aria-label="Ricarica">↻</button>
+      <button id="btnICsv" type="button" class="ghost">esporta CSV</button>
+    </div>
+    <div class="chips" id="chipsI"></div>
+    <div class="meta"><span id="countI"></span><span class="hint">Clicca sull'intestazione di una colonna per ordinare e filtrare.</span></div>
+  </div></div>
+  <main><div class="wrap"><div id="listI"></div></div></main>
+</div>
 
 <dialog id="dlgDetail"></dialog>
 <dialog id="dlgLegend"></dialog>
@@ -367,6 +419,7 @@ const DEMO = {
     {id_metafora:"1",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.857",scala:"Likert 1–5",n_partecipanti:"14",note:"Media dei giudizi; valori alti = più convenzionale."},
     {id_metafora:"2",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.31",scala:"Likert 1–5",n_partecipanti:"",note:"N non verificato."},
     {id_metafora:"3",id_studio:"xprag2026",campo:"convenzionalita",valore:"4.1",scala:"Slider 1–7",n_partecipanti:"10",note:"Media dei giudizi su quanto spesso si incontra l'uso."},
+    {id_metafora:"1",id_studio:"clicit2025",campo:"prompt",valore:"Dicendo bruciare si intende _____",scala:"",n_partecipanti:"",note:""},
     {id_metafora:"4",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:""},
     {id_metafora:"5",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.42",scala:"Likert 1–5",n_partecipanti:"12",note:""},
     {id_metafora:"6",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.54",scala:"Likert 1–5",n_partecipanti:"13",note:""}
@@ -380,6 +433,8 @@ const DEMO = {
 const $ = id => document.getElementById(id);
 let rows = [], entries = [], rowById = {}, studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
 let mergeDup = store("mdMerge", true);
+let interps = null, iErr = "", iMeta = null, iPage = 1, isortKey = "id_metafora", isortDir = 1;
+let section = store("mdSection", "meta");
 let shown = store("mdShown2", DEFAULT_SHOWN);
 let view = store("mdView", "rows");
 let gRep = store("mdGRep", true), gSort = store("mdGSort", "count");
@@ -432,12 +487,21 @@ function ingest(tables){
 /* Voci mostrate: se "unisci doppioni" è attivo, le righe con stessa frase e stesso vehicle (es. la stessa metafora
    somministrata come «N₁ di N₂» e come «N₁ = N₂») diventano una sola voce con tutti i gruppi. Il Sheet non cambia. */
 const dupKey = r => norm(r.metafora).replace(/[^a-z0-9]+/g," ").trim() + "|" + norm(r.vehicle).trim();
+let vehColor = {}, entryOf = {};
 function buildEntries(){
   rowById = {}; rows.forEach(r => rowById[r.id] = r);
-  if (!mergeDup){ entries = rows; return; }
-  const m = new Map();
-  rows.forEach(r => { const k = dupKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
-  entries = [...m.values()].map(g => g.length === 1 ? g[0] : mergeRows(g));
+  if (!mergeDup) entries = rows;
+  else {
+    const m = new Map();
+    rows.forEach(r => { const k = dupKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    entries = [...m.values()].map(g => g.length === 1 ? g[0] : mergeRows(g));
+  }
+  entryOf = {}; entries.forEach(e => (e._ids || [e.id]).forEach(id => entryOf[id] = e));
+  // colore del vehicle = colore del gruppo sintattico più frequente tra le sue righe
+  vehColor = {}; const cnt = {};
+  rows.forEach(r => { const c = rowColor(r); if (r.vehicle && c){ const o = (cnt[r.vehicle] ||= {}); o[c] = (o[c] || 0) + 1; } });
+  Object.entries(cnt).forEach(([v, o]) => { vehColor[v] = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]; });
+  if (typeof interps !== "undefined" && interps) interps.forEach(i => { i._r = rowById[i.id_metafora] || null; });
 }
 function mergeRows(g){
   const order = LEGLIST.filter(l => l.campo === "gruppo_sintattico").map(l => l.valore);
@@ -610,7 +674,7 @@ function buildFilterBox(){
     sel.addEventListener("change", () => { if (sel.value) filt[f.k] = sel.value; else delete filt[f.k]; render(false); });
     box.append(el("h4",{}, f.label), sel);
   });
-  const reset = el("button",{class:"link",type:"button"},"azzera filtri"); reset.addEventListener("click", () => { filt = {}; render(true); });
+  const reset = el("button",{class:"link",type:"button"},"azzera filtri"); reset.addEventListener("click", () => { filt = {}; mctx.hf = {}; render(true); });
   box.append(el("div",{class:"hint",style:"margin-top:8px"}, reset));
   const mk = key => [...new Set(rows.map(r => (r[key]||"").trim()).filter(Boolean))].map(v => el("option",{value:v}));
   $("dlSrc").replaceChildren(...mk("dominio_sorgente")); $("dlTgt").replaceChildren(...mk("dominio_target"));
@@ -618,13 +682,20 @@ function buildFilterBox(){
   $("dlStudi").replaceChildren(...Object.keys(studi).map(v => el("option",{value:v})));
 }
 function buildChips(){
-  const n = Object.keys(filt).length;
+  const hk = Object.keys(mctx.hf).filter(k => hfActive(mctx, k));
+  const n = Object.keys(filt).length + hk.length;
   $("btnFilters").textContent = "Filtri" + (n ? " ("+n+")" : "") + " ▾";
-  $("chips").replaceChildren(...Object.entries(filt).map(([k,v]) => {
+  const c1 = Object.entries(filt).map(([k,v]) => {
     const x = el("button",{type:"button","aria-label":"Rimuovi filtro"},"×"); x.addEventListener("click", () => { delete filt[k]; render(true); });
     const f = FILTERS.find(f => f.k === k);
     return el("span",{class:"chip", style: colorOf(k, v) ? "border-color:"+colorOf(k, v) : ""}, (f ? f.label : label(k))+": "+optLabel(k, v), x);
-  }));
+  });
+  const c2 = hk.map(k => {
+    const x = el("button",{type:"button","aria-label":"Rimuovi filtro"},"×"); x.addEventListener("click", () => { delete mctx.hf[k]; render(true); });
+    const t = el("button",{type:"button", class:"link", style:"text-decoration:none"}, hfChipText(mctx, k));
+    return el("span",{class:"chip"}, t, x);
+  });
+  $("chips").replaceChildren(...c1, ...c2);
 }
 
 /* ===== ORDINAMENTO ===== */
@@ -637,7 +708,7 @@ function sortVal(r, k){ return (k === "id" || measureKeys.includes(k)) ? measure
 function visibleRows(){
   const q = norm($("q").value);
   const keys = ["metafora","vehicle","forma_nel_testo","tenor","note","tag_usas","dominio_sorgente","dominio_target","pattern","fonte"];
-  const out = entries.filter(r => Object.entries(filt).every(([k,v]) => { const f = FILTERS.find(x => x.k === k); return f && f.multi ? splitIds(r[k]).includes(v) : r[k] === v; })
+  const out = entries.filter(r => passHF(r, mctx) && Object.entries(filt).every(([k,v]) => { const f = FILTERS.find(x => x.k === k); return f && f.multi ? splitIds(r[k]).includes(v) : r[k] === v; })
     && (!q || norm(keys.map(k => r[k]).join(" ")).includes(q)));
   out.sort((a,b) => {
     const x = sortVal(a, sortKey), y = sortVal(b, sortKey);
@@ -671,6 +742,14 @@ function render(refresh){
   }
 }
 function renderStats(){
+  if (section === "int" && interps){
+    const cov = new Set(interps.map(i => i.id_metafora)), st = new Set(interps.map(i => i.id_studio));
+    $("stats").replaceChildren(
+      el("div",{}, el("b",{}, String(interps.length)), "interpretazioni"),
+      el("div",{}, el("b",{}, String(cov.size)), "metafore coperte"),
+      el("div",{}, el("b",{}, String(st.size)), "studi"));
+    return;
+  }
   const veh = new Set(rows.map(r => norm(r.vehicle)).filter(Boolean));
   $("stats").replaceChildren(
     el("div",{}, el("b",{}, String(entries.length)), "metafore"),
@@ -711,6 +790,124 @@ function groupView(g){
   return d;
 }
 
+/* ===== FILTRO A POPUP SULLE INTESTAZIONI (come in un foglio di calcolo) ===== */
+const MULTI_COLS = ["gruppo_sintattico","studi","classe_lessicale","pattern","valenza","tag_usas"];
+const numMeasureCache = {};
+function isNumMeasure(k){
+  if (!(k in numMeasureCache)){
+    const ds = []; for (const arr of Object.values(byMeta)){ for (const d of arr) if (d.campo === k && ds.length < 25) ds.push(d); if (ds.length >= 25) break; }
+    numMeasureCache[k] = ds.length > 0 && ds.every(d => /^[\d.,\-]+$/.test(String(d.valore)));
+  }
+  return numMeasureCache[k];
+}
+function badgeFor(k, v){
+  if (v === "(vuoto)") return el("span",{class:"kv"}, "(vuoto)");
+  if (k === "vehicle") return pill(v, vehColor[v] || "#1f5a4c", {strong:true});
+  if (k === "gruppo_sintattico") return pill(v + (leg(k, v) ? " · "+leg(k, v).etichetta : ""), colorOf(k, v), {});
+  if (["valenza","studi","gruppo_stato"].includes(k)) return pill(leg(k, v)?.etichetta || v, colorOf(k, v), {});
+  if (k === "tag_usas") return el("span",{class:"tag"}, v);
+  return pill(v, null, {});
+}
+function mcol(k){
+  if (k === "id") return {kind:"none", label:"#"};
+  if (k === "metafora") return {kind:"text", label:"Metafora", get:r => r.metafora || ""};
+  if (k === "convenzionalita") return {kind:"num", label:label(k), unit:"%", get:r => { const v = measureNum(r, "convenzionalita"); return v === null ? null : Math.round(v*1000)/10; }};
+  if (measureKeys.includes(k)){
+    if (isNumMeasure(k)) return {kind:"num", label:label(k), get:r => measureNum(r, k)};
+    const vals = r => recsFor(r, k).map(d => String(d.valore));
+    const distinct = new Set(entries.flatMap(vals));
+    return distinct.size <= 30 ? {kind:"values", label:label(k), values:vals, badge:v => pill(v, null, {})} : {kind:"text", label:label(k), get:r => vals(r).join(" ")};
+  }
+  const multi = MULTI_COLS.includes(k);
+  return {kind:"values", label:label(k), values:r => multi ? splitIds(r[k]) : (r[k] ? [String(r[k]).trim()] : []), badge:v => badgeFor(k, v)};
+}
+const mctx = {
+  hf:{}, items:() => entries, col:mcol, rerender:() => render(false),
+  getSort:() => ({k:sortKey, d:sortDir}), setSort:(k, d) => { sortKey = k; sortDir = d; }
+};
+function hfActive(ctx, k){ const f = ctx.hf[k]; return !!f && ((f.ex && f.ex.size > 0) || !!f.q || (f.min != null && f.min !== "") || (f.max != null && f.max !== "")); }
+function passHF(it, ctx){
+  for (const [k, f] of Object.entries(ctx.hf)){
+    const def = ctx.col(k); if (!def) continue;
+    if (def.kind === "values" && f.ex && f.ex.size){
+      const vs = def.values(it); const arr = vs.length ? vs : ["(vuoto)"];
+      if (arr.every(v => f.ex.has(v))) return false;
+    }
+    if (def.kind === "text" && f.q && !norm(def.get(it)).includes(norm(f.q))) return false;
+    if (def.kind === "num" && ((f.min != null && f.min !== "") || (f.max != null && f.max !== ""))){
+      const v = def.get(it); if (v === null || v === undefined) return false;
+      if (f.min != null && f.min !== "" && v < f.min) return false;
+      if (f.max != null && f.max !== "" && v > f.max) return false;
+    }
+  }
+  return true;
+}
+function hfChipText(ctx, k){
+  const f = ctx.hf[k], def = ctx.col(k); const lab = def ? def.label : k;
+  if (def.kind === "values") return lab + ": " + f.ex.size + (f.ex.size === 1 ? " valore nascosto" : " valori nascosti");
+  if (def.kind === "text") return lab + ": contiene «" + f.q + "»";
+  return lab + ": " + (f.min != null && f.min !== "" ? f.min : "…") + " – " + (f.max != null && f.max !== "" ? f.max : "…") + (def.unit || "");
+}
+function colOptions(ctx, def){
+  const m = new Map();
+  ctx.items().forEach(it => { const vs = def.values(it); (vs.length ? vs : ["(vuoto)"]).forEach(v => m.set(v, (m.get(v) || 0) + 1)); });
+  return [...m.entries()].sort((a, b) => ((a[0] === "(vuoto)") - (b[0] === "(vuoto)")) || a[0].localeCompare(b[0], undefined, {numeric:true, sensitivity:"base"}));
+}
+let cpop = null;
+function closeColPop(){ if (cpop){ cpop.remove(); cpop = null; } }
+function openColPop(anchor, ctx, k){
+  closeColPop();
+  const def = ctx.col(k); if (!def) return;
+  const f = ctx.hf[k] || (ctx.hf[k] = {});
+  const pop = el("div",{class:"cpop", role:"dialog", "aria-label":"Filtro "+def.label});
+  const x = el("button",{type:"button", class:"xbtn", "aria-label":"Chiudi"}, "×"); x.addEventListener("click", closeColPop);
+  const apply = () => { if (!hfActive(ctx, k)) delete ctx.hf[k]; ctx.rerender(); };
+  const so = ctx.getSort(), numeric = def.kind === "num";
+  const bAsc = el("button",{type:"button", "aria-pressed":String(so.k === k && so.d === 1)}, numeric ? "0 → 9" : "A → Z");
+  const bDesc = el("button",{type:"button", "aria-pressed":String(so.k === k && so.d === -1)}, numeric ? "9 → 0" : "Z → A");
+  const setS = d => { ctx.setSort(k, d); bAsc.setAttribute("aria-pressed", String(d === 1)); bDesc.setAttribute("aria-pressed", String(d === -1)); ctx.rerender(); };
+  bAsc.addEventListener("click", () => setS(1)); bDesc.addEventListener("click", () => setS(-1));
+  const parts = [el("div",{class:"cphead"}, el("span",{}, def.label), x), el("div",{class:"cprow"}, "Ordina", bAsc, bDesc)];
+  let focusEl = null;
+  if (def.kind === "values"){
+    f.ex ||= new Set();
+    const opts = colOptions(ctx, def);
+    const q = el("input",{type:"search", placeholder:"Cerca tra i valori", "aria-label":"Cerca tra i valori"}); focusEl = q;
+    const list = el("div",{class:"cplist"});
+    const items = opts.map(([v, c]) => {
+      const cb = el("input",{type:"checkbox"}); cb.checked = !f.ex.has(v);
+      cb.addEventListener("change", () => { if (cb.checked) f.ex.delete(v); else f.ex.add(v); apply(); });
+      const lab = el("label",{class:"cpi", "data-v":norm(v)}, cb, def.badge ? def.badge(v) : v, el("span",{class:"cnt"}, String(c)));
+      return {v, cb, lab};
+    });
+    list.append(...items.map(i => i.lab));
+    q.addEventListener("input", () => { const t = norm(q.value); items.forEach(i => { i.lab.hidden = !!t && !i.lab.dataset.v.includes(t); }); });
+    const setAll = mode => { items.filter(i => !i.lab.hidden).forEach(i => { const on = mode === "all" ? true : mode === "none" ? false : !i.cb.checked; i.cb.checked = on; if (on) f.ex.delete(i.v); else f.ex.add(i.v); }); apply(); };
+    const mk = (t, m) => { const b = el("button",{type:"button"}, t); b.addEventListener("click", () => setAll(m)); return b; };
+    parts.push(q, el("div",{class:"cprow"}, mk("Tutti", "all"), mk("Nessuno", "none"), mk("Inverti", "inv")), list);
+  } else if (def.kind === "text"){
+    const q = el("input",{type:"search", placeholder:"Il testo contiene…", "aria-label":"Filtra per testo"}); q.value = f.q || ""; focusEl = q;
+    q.addEventListener("input", () => { f.q = q.value.trim(); apply(); });
+    parts.push(q);
+  } else if (def.kind === "num"){
+    const vals = ctx.items().map(def.get).filter(v => v !== null && v !== undefined);
+    const lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 0;
+    const mn = el("input",{type:"number", step:"any", placeholder:"min "+(Math.round(lo*100)/100), "aria-label":"Minimo"}), mx = el("input",{type:"number", step:"any", placeholder:"max "+(Math.round(hi*100)/100), "aria-label":"Massimo"});
+    if (f.min != null && f.min !== "") mn.value = f.min; if (f.max != null && f.max !== "") mx.value = f.max; focusEl = mn;
+    const upd = () => { f.min = mn.value === "" ? null : parseFloat(mn.value); f.max = mx.value === "" ? null : parseFloat(mx.value); apply(); };
+    mn.addEventListener("input", upd); mx.addEventListener("input", upd);
+    parts.push(el("div",{class:"row2"}, mn, mx), el("div",{class:"hint"}, def.unit ? "In percentuale della scala di ogni studio." : ""));
+  }
+  const clear = el("button",{class:"link", type:"button"}, "azzera filtro"); clear.addEventListener("click", () => { delete ctx.hf[k]; ctx.rerender(); closeColPop(); });
+  parts.push(el("div",{class:"hint"}, clear));
+  pop.append(...parts); document.body.append(pop); cpop = pop;
+  const rect = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.left = Math.max(8, Math.min(rect.left, innerWidth - w - 8)) + "px";
+  const top = Math.min(rect.bottom + 6, innerHeight - 160); pop.style.top = top + "px"; pop.style.maxHeight = (innerHeight - top - 12) + "px";
+  if (focusEl) focusEl.focus();
+}
+document.addEventListener("mousedown", e => { if (cpop && !cpop.contains(e.target) && !e.target.closest("th")) closeColPop(); });
+
 /* ===== VISTA A RIGHE ===== */
 function cellView(k, r){
   if (k === "vehicle") return r.vehicle ? pill(r.vehicle, rowColor(r) || "#1f5a4c", {strong:true}) : null;
@@ -725,11 +922,16 @@ function cellView(k, r){
 }
 function tableView(out){
   const cols = ["metafora", ...shown];
-  const head = el("tr",{}, el("th",{"data-k":"id"}, "#", arrow("id")), ...cols.map(k => el("th",{"data-k":k, title:"Ordina per "+label(k)}, label(k), arrow(k))));
-  head.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
-    const k = th.dataset.k;
-    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (measureKeys.includes(k) ? -1 : 1); }
-    render(false);
+  const th = k => {
+    const def = mctx.col(k), act = hfActive(mctx, k), filterable = def && def.kind !== "none";
+    return el("th",{"data-k":k, class: act ? "active" : "", title: filterable ? "Filtra e ordina «"+label(k)+"»" : "Ordina"}, label(k), arrow(k), act ? el("span",{class:"fa"},"●") : (filterable ? el("span",{class:"fa"},"▾") : ""));
+  };
+  const head = el("tr",{}, th("id"), ...cols.map(th));
+  head.querySelectorAll("th").forEach(t => t.addEventListener("click", e => {
+    e.stopPropagation();
+    const k = t.dataset.k, def = mctx.col(k);
+    if (!def || def.kind === "none"){ closeColPop(); if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; } render(false); }
+    else openColPop(t, mctx, k);
   }));
   const body = out.map(r => {
     const tr = el("tr",{class:"r", tabindex:"0", style: rowColor(r) ? "--c:"+rowColor(r) : ""},
@@ -772,6 +974,8 @@ function openDetail(r){
   prev.addEventListener("click", () => step(-1)); next.addEventListener("click", () => step(1));
   const edit = el("button",{type:"button"},"Modifica"); edit.addEventListener("click", () => { d.close(); openForm(rowById[r.id] || r); });
   const retag = el("button",{type:"button"},"Cambia gruppo"); retag.addEventListener("click", () => { d.close(); openTag("singola", underlying(r).map(x => x.id)); });
+  const nInt = interps ? interps.filter(i => underlying(r).some(u => u.id === i.id_metafora)).length : null;
+  const ints = el("button",{type:"button"}, "Interpretazioni" + (nInt !== null ? " ("+nInt+")" : "")); ints.addEventListener("click", () => { d.close(); showInterpsFor(underlying(r).map(u => u.id)); });
   const gs = splitIds(r.gruppo_sintattico).map(code => leg("gruppo_sintattico", code)).filter(Boolean);
   const props = el("dl",{class:"props"});
   ["vehicle","forma_nel_testo","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"].forEach(k => {
@@ -811,7 +1015,7 @@ function openDetail(r){
         return el("div",{class:"study"}, el("div",{class:"row"}, el("b",{}, "#"+v.id), groupPill(v), splitIds(v.studi).map(s => legPill("studi", s)), el("span",{class:"gsp"}), b1, b2));
       })) : "",
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
-    el("div",{class:"actions"}, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
+    el("div",{class:"actions"}, ints, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
   if (!d.open) d.showModal();
 }
 function step(delta){
@@ -1002,9 +1206,177 @@ function exportCsv(){
   document.body.append(a); a.click(); a.remove();
 }
 
+/* ===== INTERPRETAZIONI (sezione riservata: richiede la password di scrittura) ===== */
+const IPAGE = 200;
+const DEMO_INT = {headers:["id_interpretazione","id_metafora","id_studio","variante","testo","frequenza","ordine","lista","giudizio_conv","giudizio_contesto"], rows:[
+  ["INT1","1","clicit2025","","Dicendo bruciare si intende dare fastidio.","3","","","4","4"],
+  ["INT2","1","clicit2025","","Dicendo bruciare si intende infastidire.","2","","","5","4"],
+  ["INT3","2","clicit2025","","Dicendo bruciare si intende sottrarre ascolti.","1","","","3","4"],
+  ["XP1","3","xprag2026","","Che va a fondo, che sta fallendo","1","1","Lista 2","",""],
+  ["XP2","3","xprag2026","","Che peggiora","1","2","Lista 2","",""],
+  ["INT4","5","clicit2025","G4","Dicendo pilastro si intende che regge come un pilastro.","2","","","5","5"],
+  ["INT5","5","clicit2025","G1","Dicendo pilastro della crescita si intende qualcosa che sostiene come un pilastro.","1","","","4","5"]]};
+const friendly = m => m === "Azione sconosciuta" ? "Lo script non è ancora aggiornato: in Apps Script incolla il nuovo Code.gs e crea una nuova versione della distribuzione." : m;
+async function loadInterps(token){
+  if (!API_URL){ interps = objects(DEMO_INT); }
+  else {
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"interpretazioni", token})});
+    const j = await r.json();
+    if (!j.ok) throw new Error(friendly(j.error || "Errore"));
+    if (!j.table) throw new Error(friendly("Azione sconosciuta"));
+    interps = objects(j.table);
+  }
+  interps.forEach(i => { i._r = rowById[i.id_metafora] || null; });
+}
+function interpParts(i){
+  const p = (byMeta[i.id_metafora] || []).find(d => d.campo === "prompt" && d.id_studio === i.id_studio && (!i.variante || !d.variante || d.variante === i.variante));
+  if (!p) return null;
+  const sp = String(p.valore).split("_____"); if (sp.length !== 2) return null;
+  const pre = sp[0].trim(), post = sp[1].trim().replace(/[.]\s*$/, "");
+  const t = String(i.testo || "").trim(); if (!pre || !t.startsWith(pre)) return null;
+  let rest = t.slice(pre.length).replace(/[.]\s*$/, "").trim();
+  if (post && rest.endsWith(post)) return [pre, rest.slice(0, rest.length - post.length).trim(), post];
+  return [pre, rest, ""];
+}
+function interpView(i){
+  const p = interpParts(i);
+  return p ? el("span",{}, el("span",{class:"pre"}, p[0]+" "), el("b",{}, p[1]), p[2] ? el("span",{class:"post"}, " "+p[2]) : "") : String(i.testo || "");
+}
+const igroups = i => i.variante ? [i.variante] : splitIds(i._r?.gruppo_sintattico);
+function icol(k){
+  switch (k){
+    case "testo": return {kind:"text", label:"Interpretazione", get:i => i.testo || ""};
+    case "metafora": return {kind:"text", label:"Metafora", get:i => i._r?.metafora || ""};
+    case "vehicle": return {kind:"values", label:"Vehicle", values:i => i._r?.vehicle ? [i._r.vehicle] : [], badge:v => badgeFor("vehicle", v)};
+    case "gruppo": return {kind:"values", label:"Gruppo", values:igroups, badge:v => badgeFor("gruppo_sintattico", v)};
+    case "id_studio": return {kind:"values", label:"Studio", values:i => i.id_studio ? [i.id_studio] : [], badge:v => badgeFor("studi", v)};
+    case "frequenza": return {kind:"num", label:"Freq.", get:i => num(i.frequenza)};
+    case "ordine": return {kind:"values", label:"Lettura", values:i => i.ordine ? [String(i.ordine)] : [], badge:v => pill(v+(v === "1" ? "ª (prima)" : "ª"), null, {})};
+    case "lista": return {kind:"values", label:"Lista", values:i => i.lista ? [i.lista] : [], badge:v => pill(v, null, {})};
+    case "giudizio_conv": return {kind:"num", label:"Conv.", get:i => num(i.giudizio_conv)};
+    case "giudizio_contesto": return {kind:"num", label:"Contesto", get:i => num(i.giudizio_contesto)};
+  }
+  return null;
+}
+const ictx = {
+  hf:{}, items:() => interps || [], col:icol, rerender:() => { iPage = 1; drawInt(); },
+  getSort:() => ({k:isortKey, d:isortDir}), setSort:(k, d) => { isortKey = k; isortDir = d; }
+};
+function isortVal(i, k){
+  const d = icol(k); if (!d) return k === "id_metafora" ? (Number(i.id_metafora) || 0) : "";
+  if (d.kind === "num") return d.get(i);
+  if (d.kind === "text") return d.get(i).toLowerCase();
+  return (d.values(i)[0] || "").toLowerCase();
+}
+function interpItems(){
+  const q = norm($("qi").value);
+  const out = (interps || []).filter(i => (!iMeta || iMeta.includes(i.id_metafora)) && passHF(i, ictx)
+    && (!q || norm((i.testo || "") + " " + (i._r?.metafora || "") + " " + (i._r?.vehicle || "")).includes(q)));
+  out.sort((a, b) => {
+    const x = isortVal(a, isortKey), y = isortVal(b, isortKey);
+    if (x === null || x === "") return (y === null || y === "") ? 0 : 1;
+    if (y === null || y === "") return -1;
+    return ((typeof x === "number") ? x - y : String(x).localeCompare(String(y), undefined, {numeric:true})) * isortDir || (Number(a.id_metafora) - Number(b.id_metafora));
+  });
+  return out;
+}
+function showUnlock(msg){
+  const tok = el("input",{type:"password", autocomplete:"off", placeholder:"Password di scrittura", "aria-label":"Password"});
+  try{ tok.value = localStorage.getItem("mdTok") || ""; }catch(_){}
+  const m = el("div",{class:"msg", role:"status"}, msg || "");
+  const f = el("form",{class:"unlock"},
+    el("h2",{}, "Interpretazioni riservate"),
+    el("p",{class:"kv"}, "Le interpretazioni dei partecipanti non sono nella parte pubblica del sito: per aprirle serve la stessa password usata per modificare il dataset."),
+    tok, m, el("div",{class:"actions", style:"justify-content:flex-start"}, el("button",{type:"submit", class:"primary"}, "Sblocca")));
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault(); m.textContent = "Verifica…";
+    try{ await loadInterps(tok.value); try{ localStorage.setItem("mdTok", tok.value); }catch(_){} iErr = ""; renderStats(); drawInt(); }
+    catch(e){ m.textContent = "Errore: " + e.message; }
+  });
+  $("listI").replaceChildren(f); $("countI").textContent = ""; $("chipsI").replaceChildren();
+  tok.focus();
+}
+async function renderInt(){
+  if (!interps){
+    let tok = ""; try{ tok = localStorage.getItem("mdTok") || ""; }catch(_){}
+    if (tok || !API_URL){
+      $("listI").replaceChildren(el("div",{class:"empty"}, "Caricamento…"));
+      try{ await loadInterps(tok); renderStats(); }catch(e){ iErr = e.message; }
+    }
+  }
+  if (!interps){ showUnlock(iErr ? "Errore: " + iErr : ""); return; }
+  drawInt();
+}
+function drawInt(){
+  if (!interps) return;
+  const items = interpItems();
+  const shownN = Math.min(items.length, iPage * IPAGE);
+  const has = k => interps.some(i => i[k] !== "" && i[k] != null);
+  const cols = ["testo","metafora","vehicle","gruppo","id_studio","frequenza", ...["ordine","lista","giudizio_conv","giudizio_contesto"].filter(has)];
+  const th = k => {
+    const def = icol(k), act = hfActive(ictx, k);
+    const W = {testo:"27%", metafora:"21%", vehicle:"9%", gruppo:"12%", id_studio:"8%", frequenza:"5%", ordine:"6%", lista:"6%", giudizio_conv:"5%", giudizio_contesto:"7%"};
+    return el("th",{"data-k":k, class: act ? "active" : "", style:"width:"+(W[k] || "6%"), title:"Filtra e ordina «"+def.label+"»"}, def.label, el("span",{}, isortKey === k ? (isortDir === 1 ? " ▲" : " ▼") : ""), act ? el("span",{class:"fa"},"●") : el("span",{class:"fa"},"▾"));
+  };
+  const head = el("tr",{}, ...cols.map(th));
+  head.querySelectorAll("th").forEach(t => t.addEventListener("click", e => { e.stopPropagation(); openColPop(t, ictx, t.dataset.k); }));
+  const cell = (i, k) => {
+    switch (k){
+      case "testo": return el("td",{class:"ti"}, interpView(i));
+      case "metafora": return el("td",{class:"ms"}, i._r ? marked(i._r) : "–");
+      case "vehicle": return el("td",{}, i._r?.vehicle ? badgeFor("vehicle", i._r.vehicle) : "");
+      case "gruppo": return el("td",{}, el("span",{class:"row"}, ...igroups(i).map(g => badgeFor("gruppo_sintattico", g))));
+      case "id_studio": return el("td",{}, i.id_studio ? legPill("studi", i.id_studio) || pill(i.id_studio, null, {}) : "");
+      default: return el("td",{class:"num"}, i[k] ?? "");
+    }
+  };
+  const body = items.slice(0, shownN).map(i => {
+    const tr = el("tr",{class:"r", tabindex:"0", style: i._r && rowColor(i._r) ? "--c:"+rowColor(i._r) : ""}, ...cols.map(k => cell(i, k)));
+    const open = () => { if (!i._r) return; const e = entryOf[i._r.id] || i._r; detailIds = [e.id]; openDetail(e); };
+    tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); open(); } });
+    return tr;
+  });
+  const more = shownN < items.length ? el("div",{class:"pgmore"}, (() => { const b = el("button",{type:"button"}, "Mostra altre "+Math.min(IPAGE, items.length - shownN)+" (su "+(items.length - shownN)+")"); b.addEventListener("click", () => { iPage++; drawInt(); }); return b; })()) : "";
+  $("listI").replaceChildren(items.length ? el("div",{}, el("div",{class:"tw"}, el("table",{class:"fixed"}, el("thead",{}, head), el("tbody",{}, ...body))), more) : el("div",{class:"empty"}, "Nessuna interpretazione con questi filtri."));
+  $("countI").textContent = items.length + " di " + interps.length + " interpretazioni";
+  const chips = [];
+  if (iMeta){
+    const r0 = rowById[iMeta[0]]; const x = el("button",{type:"button","aria-label":"Rimuovi filtro"},"×"); x.addEventListener("click", () => { iMeta = null; iPage = 1; drawInt(); });
+    chips.push(el("span",{class:"chip"}, "Metafora: " + (r0 ? r0.vehicle : "") + " (#" + iMeta.join(", #") + ")", x));
+  }
+  Object.keys(ictx.hf).filter(k => hfActive(ictx, k)).forEach(k => {
+    const x = el("button",{type:"button","aria-label":"Rimuovi filtro"},"×"); x.addEventListener("click", () => { delete ictx.hf[k]; iPage = 1; drawInt(); });
+    chips.push(el("span",{class:"chip"}, el("span",{}, hfChipText(ictx, k)), x));
+  });
+  $("chipsI").replaceChildren(...chips);
+}
+function exportInterpCsv(){
+  if (!interps) return;
+  const esc = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n;]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const hd = ["id_interpretazione","id_metafora","metafora","vehicle","gruppo","id_studio","testo","frequenza","ordine","lista","giudizio_conv","giudizio_contesto"];
+  const lines = [hd.join(","), ...interpItems().map(i => [i.id_interpretazione, i.id_metafora, i._r?.metafora, i._r?.vehicle, igroups(i).join("; "), i.id_studio, i.testo, i.frequenza, i.ordine, i.lista, i.giudizio_conv, i.giudizio_contesto].map(esc).join(","))];
+  const a = el("a",{href:URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"})), download:"interpretazioni.csv"});
+  document.body.append(a); a.click(); a.remove();
+}
+function updateTb(){ const t = section === "meta" ? $("toolbar") : $("toolbarI"); document.documentElement.style.setProperty("--tb", t.offsetHeight + "px"); }
+function setSection(s){
+  section = s; save_("mdSection", s); closeColPop();
+  $("secMeta").hidden = s !== "meta"; $("secInt").hidden = s !== "int";
+  $("tabM").setAttribute("aria-pressed", String(s === "meta")); $("tabI").setAttribute("aria-pressed", String(s === "int"));
+  $("h1").textContent = s === "meta" ? "Metafore" : "Interpretazioni";
+  renderStats(); updateTb();
+  if (s === "int") renderInt(); else render(false);
+  window.scrollTo(0, 0);
+}
+function showInterpsFor(ids){ iMeta = ids; ictx.hf = {}; iPage = 1; $("qi").value = ""; setSection("int"); }
+
 /* ===== AVVIO ===== */
 buildForm();
-new ResizeObserver(() => document.documentElement.style.setProperty("--tb", $("toolbar").offsetHeight+"px")).observe($("toolbar"));
+{ const ro = new ResizeObserver(updateTb); ro.observe($("toolbar")); ro.observe($("toolbarI")); }
+$("tabM").addEventListener("click", () => setSection("meta")); $("tabI").addEventListener("click", () => setSection("int"));
+$("qi").addEventListener("input", () => { iPage = 1; if (interps) drawInt(); });
+$("btnICsv").addEventListener("click", exportInterpCsv);
+$("btnIReload").addEventListener("click", async () => { interps = null; iErr = ""; await renderInt(); });
 $("q").addEventListener("input", () => render(false));
 $("sort").addEventListener("change", () => { const s = SORTS[$("sort").value]; if (s){ [sortKey, sortDir] = s; render(false); } });
 const setView = v => { view = v; save_("mdView", v); render(false); };
@@ -1023,7 +1395,7 @@ $("btnCancel").addEventListener("click", () => $("dlgForm").close());
 $("form").addEventListener("submit", save);
 ["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; }
+  if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; closeColPop(); }
   if ($("dlgTag").open && (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.type === "checkbox")){
     if (/^[0-7]$/.test(e.key)){ const c = $("dlgTag").querySelector("input[name=tg][value=G"+e.key+"]"); if (c){ c.checked = !c.checked; c.focus(); e.preventDefault(); } return; }
     if (e.key === "ArrowRight"){ const b = $("tgSkip"); if (b){ e.preventDefault(); b.click(); } return; }
@@ -1032,7 +1404,7 @@ document.addEventListener("keydown", e => {
   if ($("dlgDetail").open && (e.key === "ArrowRight" || e.key === "ArrowLeft")){ e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
 });
-load();
+load().then(() => { if (section === "int") setSection("int"); });
 </script>
 </body>
 </html>
