@@ -69,9 +69,12 @@
        box-shadow:inset 0 -2px 0 var(--c, var(--accent))}
 
   /* pillole */
-  .pill{--c:var(--muted);--ink2:var(--ink);display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
-        background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--ink);border-radius:999px;padding:0 9px;font-size:.78rem;line-height:1.6;white-space:nowrap;font-weight:500}
-  .pill.strong{background:var(--c);border-color:var(--c);color:var(--ink2);font-weight:600}
+  /* etichette compatte: riquadro pieno del colore (testo con contrasto garantito); grigio chiaro se senza colore */
+  .pill{--c:var(--muted);--ink2:var(--ink);display:inline-flex;align-items:center;gap:5px;border:none;background:var(--chip);color:var(--ink);
+        border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
+  .pill.col{background:var(--c);color:var(--ink2)}
+  .lblp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .lblp .d{color:var(--muted);font-size:.82rem;font-weight:400}
   button.pill{cursor:help}
   .dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
   .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -113,7 +116,7 @@
   tr.r td:first-child{box-shadow:inset 4px 0 0 var(--c, transparent)}
   td.num{font-variant-numeric:tabular-nums;color:var(--muted);width:1%;font-size:.84rem}
   td.sent{min-width:320px;max-width:640px}
-  .tw .pill{white-space:normal;border-radius:10px}
+  .tw .pill{white-space:normal}
 
   /* raggruppata */
   .groups{display:grid;gap:10px}
@@ -471,11 +474,23 @@ const colorOf = (campo, valore) => { const l = leg(campo, valore); return l && i
 const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichetta ? (campo === "gruppo_sintattico" ? v+" · "+l.etichetta : l.etichetta) : v; };
 const rowColor = r => colorOf("gruppo_sintattico", splitIds(r.gruppo_sintattico)[0]);   // con più gruppi: colore del primo
 /* testo chiaro o scuro sopra un colore, per garantire il contrasto (WCAG) */
+const lumOf = hex => { const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4)); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
 function inkFor(hex){
   if (!isHex(hex)) return "#fff";
-  const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4));
-  const L = .2126*c[0] + .7152*c[1] + .0722*c[2];
-  return L > .35 ? "#14201c" : "#ffffff";
+  const L = lumOf(hex), dark = .0128;                   // .0128 = luminanza di #14201c
+  return (L + .05) / (dark + .05) > 1.05 / (L + .05) ? "#14201c" : "#ffffff";   // il testo con più contrasto
+}
+/* se anche il testo migliore resta sotto 4,5:1 (WCAG AA), schiarisce/scurisce il riquadro quanto basta */
+function fitColor(hex){
+  if (!isHex(hex)) return hex;
+  const mix = (h, t, to) => "#" + [1,3,5].map(i => Math.round(parseInt(h.slice(i,i+2),16)*(1-t) + to*t).toString(16).padStart(2,"0")).join("");
+  let h = hex;
+  for (let n = 0; n < 12; n++){
+    const ink = inkFor(h), L = lumOf(h), Li = ink === "#ffffff" ? 1 : .0128;
+    if ((Math.max(L, Li) + .05) / (Math.min(L, Li) + .05) >= 4.5) break;
+    h = mix(h, .08, ink === "#ffffff" ? 0 : 255);
+  }
+  return h;
 }
 
 function objects(t){ return (t.rows||[]).map(r => { const o = {}; t.headers.forEach((h,i) => o[h] = r[i] ?? ""); return o; }); }
@@ -618,7 +633,8 @@ function convView(r){
 
 /* ===== PILLOLE E LEGENDA ===== */
 function pill(text, color, opts={}){
-  const attrs = {class:"pill"+(opts.strong?" strong":""), style: (color ? "--c:"+color+";" : "") + (opts.strong && isHex(color) ? "--ink2:"+inkFor(color)+";" : (opts.strong ? "--ink2:#fff;" : "")), ...(opts.tip?{title:opts.tip}:{})};
+  const hex = isHex(color), fc = hex ? fitColor(color) : color;
+  const attrs = {class:"pill"+(hex ? " col" : ""), style: hex ? "--c:"+fc+";--ink2:"+inkFor(fc) : "", ...(opts.tip?{title:opts.tip}:{})};
   if (opts.legend){
     attrs.type = "button";
     const b = el("button", attrs, text);
@@ -627,11 +643,16 @@ function pill(text, color, opts={}){
   }
   return el("span", attrs, text);
 }
+/* gruppo sintattico: riquadro col codice + descrizione in grigio accanto */
+function groupTag(code, clickable){
+  const l = leg("gruppo_sintattico", code), c = colorOf("gruppo_sintattico", code);
+  return el("span",{class:"lblp"}, pill(code, c, {legend: l && clickable ? ["gruppo_sintattico", code] : null, tip: l ? l.descrizione : ""}), l && l.etichetta ? el("span",{class:"d"}, l.etichetta) : "");
+}
 function legPill(campo, valore){
   if (!valore) return null;
+  if (campo === "gruppo_sintattico") return groupTag(valore, true);
   const l = leg(campo, valore), c = colorOf(campo, valore);
-  const text = campo === "gruppo_sintattico" ? valore + (l ? " · " + l.etichetta : "") : (l && l.etichetta ? l.etichetta : valore);
-  return pill(text, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
+  return pill(l && l.etichetta ? l.etichetta : valore, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
 }
 /* gruppo sintattico + marcatore se il tag è automatico o incerto */
 const isPending = r => ["auto","da_verificare"].includes(r.gruppo_stato);
@@ -810,7 +831,7 @@ function isNumMeasure(k){
 function badgeFor(k, v){
   if (v === "(vuoto)") return el("span",{class:"kv"}, "(vuoto)");
   if (k === "vehicle") return pill(v, vehColor[v] || "#1f5a4c", {strong:true});
-  if (k === "gruppo_sintattico") return pill(v + (leg(k, v) ? " · "+leg(k, v).etichetta : ""), colorOf(k, v), {});
+  if (k === "gruppo_sintattico") return groupTag(v, false);
   if (["valenza","studi","gruppo_stato"].includes(k)) return pill(leg(k, v)?.etichetta || v, colorOf(k, v), {});
   if (k === "tag_usas") return el("span",{class:"tag"}, v);
   return pill(v, null, {});
@@ -862,8 +883,8 @@ function colOptions(ctx, def){
 }
 /* Etichette dei valori nel popup: riquadro pieno del colore con il solo codice, descrizione in grigio accanto. */
 function tagc(text, color){
-  const hex = isHex(color);
-  return el("span",{class:"tagc", style: hex ? "--c:"+color+";--ink2:"+inkFor(color) : ""}, text);
+  const hex = isHex(color), fc = hex ? fitColor(color) : color;
+  return el("span",{class:"tagc", style: hex ? "--c:"+fc+";--ink2:"+inkFor(fc) : ""}, text);
 }
 const POP_KEY = {gruppo:"gruppo_sintattico", id_studio:"studi"};
 function popBadge(k, v){
@@ -981,7 +1002,7 @@ function fieldView(k, r){
 }
 function card(r){
   const c = rowColor(r), pills = [], lines = [];
-  shown.forEach(k => { const v = fieldView(k, r); if (!v) return; (v.classList && (v.classList.contains("pill") || v.classList.contains("row") || v.classList.contains("tags")) ? pills : lines).push(v); });
+  shown.forEach(k => { const v = fieldView(k, r); if (!v) return; (v.classList && (v.classList.contains("pill") || v.classList.contains("lblp") || v.classList.contains("row") || v.classList.contains("tags")) ? pills : lines).push(v); });
   const n = el("article",{class:"card", tabindex:"0", role:"button", "aria-label":"Apri scheda #"+r.id, style: c ? "--c:"+c : ""},
     el("h3",{class:"txt"}, ...marked(r)), pills.length ? el("div",{class:"row"}, ...pills) : "", ...lines);
   n.addEventListener("click", () => openDetail(r));
