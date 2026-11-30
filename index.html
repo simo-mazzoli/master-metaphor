@@ -148,6 +148,9 @@
   .cpop label.cpi:hover{background:var(--surface2)}
   .cpop label.cpi input{accent-color:var(--accent)}
   .cpop .cnt{color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+  .tagc{display:inline-flex;align-items:center;background:var(--c,var(--chip));color:var(--ink2,var(--ink));border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
+  .cpop .lbl{display:flex;gap:8px;align-items:center;min-width:0}
+  .cpop .lbl .d{color:var(--muted);font-size:.84rem;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cpop input[type=search],.cpop input[type=number],.cpop input[type=text]{width:100%}
   .cpop .row2{gap:8px}
   .unlock{max-width:460px;margin:48px auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;display:grid;gap:12px}
@@ -155,11 +158,15 @@
   td.ti{min-width:300px;max-width:520px;font-family:var(--serif);font-size:1rem}
   td.ti .pre,td.ti .post{color:var(--muted)}
   td.ti b{font-weight:700}
-  td.ms{min-width:220px;max-width:340px;font-family:var(--serif);font-size:.9rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  td.ms{min-width:220px;max-width:340px;font-family:var(--serif);font-size:.92rem;line-height:1.5;color:var(--muted)}
   .pgmore{display:flex;justify-content:center;padding:14px}
   table.fixed{table-layout:fixed}
   table.fixed td.ti,table.fixed td.ms{min-width:0;max-width:none}
-  table.fixed th,table.fixed td{overflow-wrap:anywhere}
+  table.fixed th,table.fixed td{overflow-wrap:break-word}
+  table.fixed th{white-space:normal;font-size:.68rem;letter-spacing:.04em}
+  table.fixed td.num,table.fixed th{padding-left:8px;padding-right:8px}
+  table.fixed td.num{white-space:nowrap}
+  table.fixed td.nw .pill{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:760px){ table.fixed{table-layout:auto} }
 
   /* stato del tag e finestra di tagging */
@@ -853,6 +860,23 @@ function colOptions(ctx, def){
   ctx.items().forEach(it => { const vs = def.values(it); (vs.length ? vs : ["(vuoto)"]).forEach(v => m.set(v, (m.get(v) || 0) + 1)); });
   return [...m.entries()].sort((a, b) => ((a[0] === "(vuoto)") - (b[0] === "(vuoto)")) || a[0].localeCompare(b[0], undefined, {numeric:true, sensitivity:"base"}));
 }
+/* Etichette dei valori nel popup: riquadro pieno del colore con il solo codice, descrizione in grigio accanto. */
+function tagc(text, color){
+  const hex = isHex(color);
+  return el("span",{class:"tagc", style: hex ? "--c:"+color+";--ink2:"+inkFor(color) : ""}, text);
+}
+const POP_KEY = {gruppo:"gruppo_sintattico", id_studio:"studi"};
+function popBadge(k, v){
+  const key = POP_KEY[k] || k;
+  if (v === "(vuoto)") return el("span",{class:"kv"}, "(vuoto)");
+  if (key === "vehicle") return el("span",{class:"lbl"}, tagc(v, vehColor[v] || "#1f5a4c"));
+  if (key === "gruppo_sintattico"){
+    const l = leg(key, v), lab = l && l.etichetta ? l.etichetta : "";
+    return el("span",{class:"lbl"}, tagc(v, colorOf(key, v)), lab ? el("span",{class:"d"}, lab) : "");
+  }
+  if (["valenza","studi","gruppo_stato"].includes(key)) return el("span",{class:"lbl"}, tagc(leg(key, v)?.etichetta || v, colorOf(key, v)));
+  return el("span",{class:"lbl"}, tagc(v, null));
+}
 let cpop = null;
 function closeColPop(){ if (cpop){ cpop.remove(); cpop = null; } }
 function openColPop(anchor, ctx, k){
@@ -877,7 +901,7 @@ function openColPop(anchor, ctx, k){
     const items = opts.map(([v, c]) => {
       const cb = el("input",{type:"checkbox"}); cb.checked = !f.ex.has(v);
       cb.addEventListener("change", () => { if (cb.checked) f.ex.delete(v); else f.ex.add(v); apply(); });
-      const lab = el("label",{class:"cpi", "data-v":norm(v)}, cb, def.badge ? def.badge(v) : v, el("span",{class:"cnt"}, String(c)));
+      const lab = el("label",{class:"cpi", "data-v":norm(v)}, cb, popBadge(k, v), el("span",{class:"cnt"}, String(c)));
       return {v, cb, lab};
     });
     list.append(...items.map(i => i.lab));
@@ -1315,7 +1339,7 @@ function drawInt(){
   const cols = ["testo","metafora","vehicle","gruppo","id_studio","frequenza", ...["ordine","lista","giudizio_conv","giudizio_contesto"].filter(has)];
   const th = k => {
     const def = icol(k), act = hfActive(ictx, k);
-    const W = {testo:"27%", metafora:"21%", vehicle:"9%", gruppo:"12%", id_studio:"8%", frequenza:"5%", ordine:"6%", lista:"6%", giudizio_conv:"5%", giudizio_contesto:"7%"};
+    const W = {testo:"22%", metafora:"25%", vehicle:"11%", gruppo:"11%", id_studio:"8%", frequenza:"5%", ordine:"6%", lista:"7%", giudizio_conv:"5%", giudizio_contesto:"6%"};
     return el("th",{"data-k":k, class: act ? "active" : "", style:"width:"+(W[k] || "6%"), title:"Filtra e ordina «"+def.label+"»"}, def.label, el("span",{}, isortKey === k ? (isortDir === 1 ? " ▲" : " ▼") : ""), act ? el("span",{class:"fa"},"●") : el("span",{class:"fa"},"▾"));
   };
   const head = el("tr",{}, ...cols.map(th));
@@ -1324,7 +1348,7 @@ function drawInt(){
     switch (k){
       case "testo": return el("td",{class:"ti"}, interpView(i));
       case "metafora": return el("td",{class:"ms"}, i._r ? marked(i._r) : "–");
-      case "vehicle": return el("td",{}, i._r?.vehicle ? badgeFor("vehicle", i._r.vehicle) : "");
+      case "vehicle": return el("td",{class:"nw"}, i._r?.vehicle ? badgeFor("vehicle", i._r.vehicle) : "");
       case "gruppo": return el("td",{}, el("span",{class:"row"}, ...igroups(i).map(g => badgeFor("gruppo_sintattico", g))));
       case "id_studio": return el("td",{}, i.id_studio ? legPill("studi", i.id_studio) || pill(i.id_studio, null, {}) : "");
       default: return el("td",{class:"num"}, i[k] ?? "");
