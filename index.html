@@ -70,7 +70,7 @@
 
   /* pillole */
   /* etichette compatte: riquadro pieno del colore (testo con contrasto garantito); grigio chiaro se senza colore */
-  .pill{--c:var(--muted);--ink2:var(--ink);display:inline-flex;align-items:center;gap:5px;border:none;background:var(--chip);color:var(--ink);
+  .pill{--c:#66726e;--ink2:#fff;display:inline-flex;align-items:center;gap:5px;border:none;background:var(--c);color:#fff;
         border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
   .pill.col{background:var(--c);color:var(--ink2)}
   .lblp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -151,7 +151,7 @@
   .cpop label.cpi:hover{background:var(--surface2)}
   .cpop label.cpi input{accent-color:var(--accent)}
   .cpop .cnt{color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
-  .tagc{display:inline-flex;align-items:center;background:var(--c,var(--chip));color:var(--ink2,var(--ink));border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
+  .tagc{display:inline-flex;align-items:center;background:var(--c,#66726e);color:#fff;border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
   .cpop .lbl{display:flex;gap:8px;align-items:center;min-width:0}
   .cpop .lbl .d{color:var(--muted);font-size:.84rem;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cpop input[type=search],.cpop input[type=number],.cpop input[type=text]{width:100%}
@@ -174,7 +174,7 @@
 
   /* stato del tag e finestra di tagging */
   .badge{display:inline-block;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;border-radius:5px;padding:0 5px;line-height:1.55;
-         color:var(--bc);border:1px solid var(--bc);background:color-mix(in srgb,var(--bc) 10%,transparent);white-space:nowrap}
+         color:#fff;border:none;background:var(--bc);white-space:nowrap}
   .tagbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;color:var(--muted);font-size:.88rem}
   .tagmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
   .opts{display:grid;gap:8px;margin:14px 0 10px}
@@ -374,7 +374,7 @@ const LABELS = {
   consenso_max:"Consenso max", n_interpretazioni:"N. interpretazioni", prompt:"Prompt", questionario:"Questionario",
   id_originale:"ID originale", id_stimolo:"ID stimolo", lista:"Lista", gruppo_stato:"Stato del gruppo"
 };
-const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi", gruppo_stato:"Stato del gruppo sintattico"};
+const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi", gruppo_stato:"Stato del gruppo sintattico", classe_lessicale:"Classe lessicale del vehicle (colore dei vehicle)"};
 const label = k => LABELS[k] || k.replace(/_/g," ");
 
 const BASE_FIELDS = ["vehicle","gruppo_sintattico","pattern","valenza","classe_lessicale","tenor","dominio_sorgente","dominio_target","tag_usas","studi","lingua","fonte","note"];
@@ -407,6 +407,9 @@ const FALLBACK_LEGEND = [
   FALLBACK_LEGEND.forEach(l => { const d = D[l.valore]; if (d){ l.pattern = d[0]; l.valenza = d[1]; l.classe_lessicale = d[2]; } });
   FALLBACK_LEGEND.push(
     {campo:"gruppo_sintattico",valore:"G0",etichetta:"altro · non previsto",colore:"#6f7c78",descrizione:"Costruzione non prevista dai sette gruppi.",esempio:"riceviamo oggi solo briciole",pattern:"altro",valenza:"nessuno",classe_lessicale:"N"},
+    {campo:"classe_lessicale",valore:"N",etichetta:"nome",colore:"#1d6fb8",descrizione:"Il vehicle è un nome (N, N₁, N₂)."},
+    {campo:"classe_lessicale",valore:"Agg",etichetta:"aggettivo",colore:"#8e4ec6",descrizione:"Il vehicle è un aggettivo."},
+    {campo:"classe_lessicale",valore:"V",etichetta:"verbo",colore:"#2f8a4c",descrizione:"Il vehicle è un verbo o un'espressione verbale (V, V + N)."},
     {campo:"gruppo_stato",valore:"originale",etichetta:"dal dataset originale",colore:"#5b6864",descrizione:"Gruppo assegnato nel dataset di partenza."},
     {campo:"gruppo_stato",valore:"auto",etichetta:"proposto in automatico",colore:"#b7791f",descrizione:"Gruppo proposto automaticamente: da controllare."},
     {campo:"gruppo_stato",valore:"da_verificare",etichetta:"da verificare",colore:"#b3392f",descrizione:"Gruppo incerto: da controllare con priorità."},
@@ -475,23 +478,19 @@ const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichett
 const rowColor = r => colorOf("gruppo_sintattico", splitIds(r.gruppo_sintattico)[0]);   // con più gruppi: colore del primo
 /* testo chiaro o scuro sopra un colore, per garantire il contrasto (WCAG) */
 const lumOf = hex => { const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4)); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
-function inkFor(hex){
-  if (!isHex(hex)) return "#fff";
-  const L = lumOf(hex), dark = .0128;                   // .0128 = luminanza di #14201c
-  return (L + .05) / (dark + .05) > 1.05 / (L + .05) ? "#14201c" : "#ffffff";   // il testo con più contrasto
-}
-/* se anche il testo migliore resta sotto 4,5:1 (WCAG AA), schiarisce/scurisce il riquadro quanto basta */
+const inkFor = () => "#ffffff";                          // il testo dei badge è sempre bianco
+/* il testo bianco richiede uno sfondo abbastanza scuro (WCAG AA, 4,5:1): se serve, scurisce il riquadro quanto basta */
 function fitColor(hex){
   if (!isHex(hex)) return hex;
-  const mix = (h, t, to) => "#" + [1,3,5].map(i => Math.round(parseInt(h.slice(i,i+2),16)*(1-t) + to*t).toString(16).padStart(2,"0")).join("");
+  const mix = (h, t) => "#" + [1,3,5].map(i => Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
   let h = hex;
-  for (let n = 0; n < 12; n++){
-    const ink = inkFor(h), L = lumOf(h), Li = ink === "#ffffff" ? 1 : .0128;
-    if ((Math.max(L, Li) + .05) / (Math.min(L, Li) + .05) >= 4.5) break;
-    h = mix(h, .08, ink === "#ffffff" ? 0 : 255);
-  }
+  for (let n = 0; n < 14 && 1.05 / (lumOf(h) + .05) < 4.5; n++) h = mix(h, .07);
   return h;
 }
+/* classe lessicale del vehicle (nome / aggettivo / verbo) → colore dei badge dei vehicle */
+const classCat = c => { c = String(c || "").trim(); return /^N/i.test(c) ? "N" : /^Agg/i.test(c) ? "Agg" : /^V/i.test(c) ? "V" : ""; };
+const classColorOf = c => { const cat = classCat(c); return cat ? colorOf("classe_lessicale", cat) : null; };
+const vehColorOf = r => classColorOf(splitIds(r.classe_lessicale)[0]);
 
 function objects(t){ return (t.rows||[]).map(r => { const o = {}; t.headers.forEach((h,i) => o[h] = r[i] ?? ""); return o; }); }
 function ingest(tables){
@@ -519,9 +518,9 @@ function buildEntries(){
     entries = [...m.values()].map(g => g.length === 1 ? g[0] : mergeRows(g));
   }
   entryOf = {}; entries.forEach(e => (e._ids || [e.id]).forEach(id => entryOf[id] = e));
-  // colore del vehicle = colore del gruppo sintattico più frequente tra le sue righe
+  // colore del vehicle = colore della sua classe lessicale (nome / aggettivo / verbo)
   vehColor = {}; const cnt = {};
-  rows.forEach(r => { const c = rowColor(r); if (r.vehicle && c){ const o = (cnt[r.vehicle] ||= {}); o[c] = (o[c] || 0) + 1; } });
+  rows.forEach(r => { const c = vehColorOf(r); if (r.vehicle && c){ const o = (cnt[r.vehicle] ||= {}); o[c] = (o[c] || 0) + 1; } });
   Object.entries(cnt).forEach(([v, o]) => { vehColor[v] = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]; });
   if (typeof interps !== "undefined" && interps) interps.forEach(i => { i._r = rowById[i.id_metafora] || null; });
 }
@@ -585,7 +584,7 @@ function rangesFor(sentence, parts){
 function marked(r){
   const t = String(r.metafora||"");
   const parts = r.forma_nel_testo ? splitIds(r.forma_nel_testo) : (r.vehicle ? [r.vehicle] : []);
-  const rs = rangesFor(t, parts), c = rowColor(r), out = []; let pos = 0;
+  const rs = rangesFor(t, parts), c = vehColorOf(r) || rowColor(r), out = []; let pos = 0;
   for (const [a,b] of rs){ if (a > pos) out.push(t.slice(pos,a)); out.push(el("mark",{style: c ? "--c:"+c : ""}, t.slice(a,b))); pos = b; }
   if (pos < t.length) out.push(t.slice(pos));
   return out;
@@ -659,7 +658,7 @@ const isPending = r => ["auto","da_verificare"].includes(r.gruppo_stato);
 function statoBadge(r){
   if (!isPending(r)) return null;
   const l = leg("gruppo_stato", r.gruppo_stato);
-  return el("span",{class:"badge", style:"--bc:"+(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f"), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
+  return el("span",{class:"badge", style:"--bc:"+fitColor(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f"), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
     r.gruppo_stato === "da_verificare" ? "da verificare" : "auto");
 }
 function groupPill(r){
@@ -802,7 +801,7 @@ function groupView(g){
     el("summary",{},
       el("span",{class:"gv"}, g.name),
       el("span",{class:"gn"}, g.items.length + (g.items.length === 1 ? " metafora" : " metafore")),
-      ...classes.map(c => pill(c, null, {})),
+      ...classes.map(c => pill(c, classColorOf(splitIds(c)[0]), {})),
       el("span",{class:"gsp"}),
       ...gcols.map(c => el("span",{class:"dot", style:"--c:"+(colorOf("gruppo_sintattico", c) || "var(--muted)"), title:optLabel("gruppo_sintattico", c)})),
       ...stds.map(s => legPill("studi", s) || pill(s, null, {}))),
@@ -895,6 +894,7 @@ function popBadge(k, v){
     const l = leg(key, v), lab = l && l.etichetta ? l.etichetta : "";
     return el("span",{class:"lbl"}, tagc(v, colorOf(key, v)), lab ? el("span",{class:"d"}, lab) : "");
   }
+  if (key === "classe_lessicale") return el("span",{class:"lbl"}, tagc(v, classColorOf(v)));
   if (["valenza","studi","gruppo_stato"].includes(key)) return el("span",{class:"lbl"}, tagc(leg(key, v)?.etichetta || v, colorOf(key, v)));
   return el("span",{class:"lbl"}, tagc(v, null));
 }
@@ -955,14 +955,15 @@ document.addEventListener("mousedown", e => { if (cpop && !cpop.contains(e.targe
 
 /* ===== VISTA A RIGHE ===== */
 function cellView(k, r){
-  if (k === "vehicle") return r.vehicle ? pill(r.vehicle, rowColor(r) || "#1f5a4c", {strong:true}) : null;
+  if (k === "vehicle") return r.vehicle ? pill(r.vehicle, vehColorOf(r), {}) : null;
   if (k === "gruppo_sintattico") return groupPill(r);
   if (k === "valenza") return legPill(k, r[k]);
   if (k === "studi") return splitIds(r.studi).length ? el("span",{class:"row"}, ...splitIds(r.studi).map(s => legPill("studi", s) || pill(s, null, {}))) : null;
   if (k === "tag_usas") return splitIds(r.tag_usas).length ? el("span",{class:"tags"}, ...splitIds(r.tag_usas).map(x => el("span",{class:"tag"},x))) : null;
   if (k === "convenzionalita") return convView(r);
   if (measureKeys.includes(k)){ const ds = recsFor(r, k); return ds.length ? ds.map(d => fmtVal(d)).join(" · ") : null; }
-  if (k === "pattern" || k === "classe_lessicale") return r[k] ? pill(r[k], null, {}) : null;
+  if (k === "classe_lessicale") return r[k] ? pill(r[k], classColorOf(splitIds(r[k])[0]), {}) : null;
+  if (k === "pattern") return r[k] ? pill(r[k], null, {}) : null;
   return r[k] || null;
 }
 function tableView(out){
@@ -1133,7 +1134,7 @@ function renderTag(){
     el("div",{class:"tagbar"}, "Cosa taggare:", sel, el("span",{}, (tagPos+1)+" / "+tagQ.length)),
     el("div",{class:"sent", style:"--c:"+(rowColor(r) || "var(--accent)")}, ...marked(r)),
     el("div",{class:"tagmeta"},
-      r.vehicle ? pill(r.vehicle, rowColor(r) || "#1f5a4c", {strong:true}) : "",
+      r.vehicle ? pill(r.vehicle, vehColorOf(r), {}) : "",
       r.classe_lessicale ? "classe: "+r.classe_lessicale : "", splitIds(r.studi).map(s => legPill("studi", s)),
       cur ? el("span",{}, "tag attuale: ", el("b",{}, cur), stLabel ? " ("+stLabel+")" : "") : el("span",{}, "senza gruppo")),
     twins.length ? el("div",{class:"hint"}, "Stessa frase e stesso vehicle anche in " + twins.map(t => "#"+t.id+" ("+(t.gruppo_sintattico || "senza gruppo")+")").join(", ") + ". Se la costruzione è ambigua puoi scegliere più gruppi.") : "",
