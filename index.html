@@ -14,71 +14,109 @@
            --accent:#5fb39e; --accent-ink:#0f1513; --chip:#26322e; --danger:#e07a7a; }
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  header{padding:32px 16px 8px;max-width:1100px;margin:0 auto}
-  h1{margin:0;font-size:1.8rem;letter-spacing:-.01em}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:28px 16px 4px;max-width:1100px;margin:0 auto}
+  h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
   .sub{color:var(--muted);margin:4px 0 0}
   main{max-width:1100px;margin:0 auto;padding:8px 16px 64px}
-  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px;align-items:center}
   input,select,textarea,button{font:inherit;color:inherit}
   input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
-  #q{flex:1 1 260px}
-  select{max-width:230px}
+  #q{flex:1 1 240px}
+  select{max-width:220px}
   button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
   button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   button:disabled{opacity:.5;cursor:default}
-  .meta{color:var(--muted);font-size:.9rem;margin:4px 0 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-  .card h3{margin:0;font-size:1rem;font-weight:500;line-height:1.45}
-  .card h3 mark{background:var(--chip);color:var(--ink);border-radius:4px;padding:0 3px;font-weight:700}
-  .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .pill{background:var(--chip);border-radius:999px;padding:1px 10px;font-size:.82rem}
-  .pill.strong{background:var(--accent);color:var(--accent-ink)}
-  .arrow{color:var(--muted)}
-  .kv{font-size:.88rem;color:var(--muted)}
-  .kv b{color:var(--ink);font-weight:600}
-  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:.78rem;color:var(--muted);text-align:center;
-         border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}
-  .stats b{display:block;color:var(--ink);font-size:.95rem}
-  .tags{display:flex;gap:6px;flex-wrap:wrap}
-  .tag{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:.8rem;font-family:ui-monospace,Consolas,monospace}
-  .card footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.8rem}
   .link,a{color:var(--accent)}
   .link{background:none;border:none;padding:0;text-decoration:underline}
+  .meta{color:var(--muted);font-size:.9rem;margin:2px 0 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+
+  /* scheda compatta */
+  .card{--c:var(--line);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;
+        padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left}
+  .card:hover{border-color:var(--c);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card h3{margin:0;font-size:.98rem;font-weight:500;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  mark{background:color-mix(in srgb,var(--c, var(--accent)) 22%,transparent);color:inherit;border-radius:4px;padding:0 3px;font-weight:700}
+  .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pill{--c:var(--muted);display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);
+        background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:999px;padding:0 10px;font-size:.8rem;line-height:1.55;white-space:nowrap}
+  .pill.strong{background:var(--c);color:#fff;border-color:var(--c)}
+  button.pill{cursor:help;padding-top:0;padding-bottom:0}
+  .kv{font-size:.85rem;color:var(--muted)}
+  .kv b{color:var(--ink);font-weight:600}
+  .kv .sc{opacity:.85}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:.78rem;font-family:ui-monospace,Consolas,monospace}
   .empty,.err{padding:32px;text-align:center;color:var(--muted);grid-column:1/-1}
   .err{color:var(--danger)}
-  dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(620px,calc(100vw - 32px));max-height:92vh;padding:20px;overflow:auto}
-  dialog::backdrop{background:rgba(0,0,0,.4)}
+
+  /* popover "campi" */
+  .pop{position:relative}
+  .pop > div{position:absolute;z-index:5;top:calc(100% + 6px);left:0;background:var(--card);border:1px solid var(--line);border-radius:10px;
+             padding:12px 14px;width:min(320px,86vw);max-height:60vh;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .pop h4{margin:8px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pop h4:first-child{margin-top:0}
+  .pop label{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--ink);padding:2px 0}
+
+  /* dialog */
+  dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:92vh;padding:20px;overflow:auto}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  dialog h2{margin:0 0 4px;font-size:1.15rem}
+  .dhead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+  .xbtn{border:none;background:none;font-size:1.4rem;line-height:1;padding:0 4px;color:var(--muted)}
+  .sent{font-size:1.05rem;line-height:1.55;margin:8px 0 12px}
+  .sec{margin-top:16px}
+  .sec h3{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .props{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:.92rem}
+  .props dt{color:var(--muted)} .props dd{margin:0;word-break:break-word}
+  .study{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+  .study .cit{font-size:.9rem}
+  .study .task{font-size:.85rem;color:var(--muted);margin-top:4px}
+  .meas{margin-top:8px;display:grid;gap:6px}
+  .m{border-top:1px solid var(--line);padding-top:6px}
+  .mh{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}
+  .mh b{font-variant-numeric:tabular-nums}
+  .mn{font-size:.78rem;color:var(--muted)}
+  .legsec{margin-top:14px}
+  .legsec h3{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .leg{display:grid;grid-template-columns:20px 1fr;gap:2px 10px;padding:8px;border-radius:8px;border:1px solid transparent}
+  .leg.hl{border-color:var(--accent);background:var(--chip)}
+  .sw{width:16px;height:16px;border-radius:4px;margin-top:3px;background:var(--c)}
+  .leg .t{font-weight:600} .leg .d{font-size:.88rem;color:var(--muted)} .leg .e{font-size:.88rem;font-style:italic}
   form{display:grid;gap:10px}
-  label{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
-  label input,label textarea,label select{color:var(--ink)}
+  label.f{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+  label.f input,label.f textarea{color:var(--ink)}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  details{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-  details summary{cursor:pointer;color:var(--muted)}
-  details .inner{display:grid;gap:10px;margin-top:10px}
-  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  details.more{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  details.more summary{cursor:pointer;color:var(--muted)}
+  details.more .inner{display:grid;gap:10px;margin-top:10px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
   .demo{background:var(--chip);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:12px 0}
   .msg{font-size:.9rem;min-height:1.2em}
-  @media (max-width:480px){.row2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+  .hint{font-size:.82rem;color:var(--muted)}
+  @media (max-width:520px){.row2{grid-template-columns:1fr}.props{grid-template-columns:1fr}.props dt{margin-top:6px}}
 </style>
 </head>
 <body>
 <header>
   <h1>Master Dataset · Metafore</h1>
-  <p class="sub">Raccolta delle metafore: cerca, filtra, aggiungi e modifica. Ogni voce rimanda al paper in cui è stata usata.</p>
+  <p class="sub">Cerca, filtra e apri la scheda di ogni metafora. I colori indicano il gruppo sintattico: <button class="link" id="btnLegend2" type="button">apri la legenda</button>.</p>
 </header>
 
 <main>
-  <div id="demoBanner" class="demo" hidden>
-    Modalità demo: <code>API_URL</code> non è impostato, vedi dati di esempio e le modifiche non vengono salvate.
-  </div>
+  <div id="demoBanner" class="demo" hidden>Modalità demo: <code>API_URL</code> non è impostato, vedi dati di esempio e le modifiche non vengono salvate.</div>
 
   <div class="bar">
-    <input id="q" type="search" placeholder="Cerca in metafora, vehicle, prompt, note…" aria-label="Cerca">
-    <button id="btnAdd" class="primary">+ Nuova metafora</button>
-    <button id="btnReload" title="Ricarica dal Sheet" aria-label="Ricarica">↻</button>
+    <input id="q" type="search" placeholder="Cerca in metafora, vehicle, note…" aria-label="Cerca">
+    <div class="pop" id="fieldsPop">
+      <button id="btnFields" type="button" aria-expanded="false">Campi ▾</button>
+      <div id="fieldsBox" hidden></div>
+    </div>
+    <button id="btnLegend" type="button">Legenda</button>
+    <button id="btnAdd" class="primary" type="button">+ Nuova</button>
+    <button id="btnReload" type="button" title="Ricarica dal Sheet" aria-label="Ricarica">↻</button>
   </div>
   <div class="bar" id="filters"></div>
   <div class="meta">
@@ -93,21 +131,25 @@
           <option value="vehicle">vehicle A→Z</option>
         </select>
       </label>
-      <button id="btnCsv" class="link" type="button">esporta CSV</button>
+      · <button id="btnCsv" class="link" type="button">esporta CSV</button>
     </span>
   </div>
   <div id="list" class="grid"></div>
 </main>
 
-<dialog id="dlg">
+<dialog id="dlgDetail"></dialog>
+<dialog id="dlgLegend"></dialog>
+
+<dialog id="dlgForm">
   <form id="form" method="dialog">
-    <h2 id="dlgTitle" style="margin:0">Nuova metafora</h2>
-    <div id="mainFields"></div>
-    <details>
-      <summary>Altri campi (sintassi, misure, paper…)</summary>
+    <h2 id="formTitle">Nuova metafora</h2>
+    <div id="mainFields" style="display:grid;gap:10px"></div>
+    <details class="more">
+      <summary>Classificazione sintattica e studi</summary>
       <div class="inner" id="moreFields"></div>
     </details>
-    <label>Password di scrittura<input id="token" type="password" autocomplete="off"></label>
+    <p class="hint">Misure e dati legati a un esperimento (convenzionalità, prompt…) si modificano nel foglio <code>dati_studio</code> del Sheet.</p>
+    <label class="f">Password di scrittura<input id="token" type="password" autocomplete="off"></label>
     <div class="msg" id="msg"></div>
     <div class="actions">
       <button type="button" id="btnCancel">Annulla</button>
@@ -116,15 +158,15 @@
   </form>
   <datalist id="dlSrc"></datalist>
   <datalist id="dlTgt"></datalist>
+  <datalist id="dlGrp"></datalist>
+  <datalist id="dlStudi"></datalist>
 </dialog>
 
 <script>
-/* ===== CONFIGURAZIONE =====
-   URL della web app di Apps Script (finisce in /exec). Vuoto = modalità demo. */
+/* ===== CONFIGURAZIONE ===== */
 const API_URL = "https://script.google.com/macros/s/AKfycby_6dVMKAnX1iRqGnYsPS4X-wJN-WtUkrqt8DbMUwXOstjRAC1T-MhvtAqCXtOupXGvKg/exec";
 
-/* Campi del form. "main" = sempre visibili; "more" = nel riquadro "Altri campi".
-   Per aggiungere un campo: aggiungi la colonna nel Sheet e una riga qui. */
+/* Campi del form (solo proprietà della metafora; le misure stanno nel foglio dati_studio). */
 const MAIN = [
   {k:"metafora", label:"Metafora (frase) *", type:"textarea", required:true},
   [{k:"tenor", label:"Tenor"}, {k:"vehicle", label:"Vehicle (espressione metaforica)"}],
@@ -134,176 +176,349 @@ const MAIN = [
   {k:"note", label:"Note", type:"textarea"}
 ];
 const MORE = [
-  [{k:"pattern", label:"Pattern sintattico"}, {k:"valenza", label:"Valenza"}],
-  [{k:"classe_lessicale", label:"Classe lessicale"}, {k:"questionario", label:"Questionario"}],
-  {k:"prompt", label:"Prompt di completamento"},
-  [{k:"convenzionalita", label:"Convenzionalità (1–5)"}, {k:"adeguatezza_contesto", label:"Adeguatezza contesto (1–5)"}],
-  [{k:"entropia", label:"Entropia di Shannon"}, {k:"consenso_max", label:"Consenso massimo"}],
-  [{k:"n_interpretazioni", label:"N. interpretazioni"}, {k:"id_originale", label:"ID originale"}],
-  {k:"gruppo_bilanciamento", label:"Gruppo di bilanciamento"},
-  {k:"paper", label:"Paper (citazione)"},
-  {k:"paper_url", label:"Paper (link)", type:"url"}
+  [{k:"gruppo_sintattico", label:"Gruppo sintattico", list:"dlGrp"}, {k:"pattern", label:"Pattern"}],
+  [{k:"valenza", label:"Valenza"}, {k:"classe_lessicale", label:"Classe lessicale"}],
+  {k:"studi", label:"Studi (id separati da ;)", list:"dlStudi"}
 ];
 const FLAT = [...MAIN, ...MORE].flat();
-const FIELD_KEYS = FLAT.map(f => f.k);
 
-/* Filtri a tendina: compaiono solo se nel dataset c'è almeno un valore. */
+/* Etichette dei campi. */
+const LABELS = {
+  metafora:"Metafora", tenor:"Tenor", vehicle:"Vehicle", dominio_sorgente:"Dominio sorgente", dominio_target:"Dominio target",
+  lingua:"Lingua", fonte:"Fonte", tag_usas:"Tag USAS", note:"Note", data_inserimento:"Inserita il",
+  gruppo_sintattico:"Gruppo sintattico", pattern:"Pattern", valenza:"Valenza", classe_lessicale:"Classe lessicale", studi:"Studi",
+  convenzionalita:"Convenzionalità", adeguatezza_contesto:"Adeguatezza del contesto", entropia:"Entropia",
+  consenso_max:"Consenso massimo", n_interpretazioni:"N. interpretazioni", prompt:"Prompt", questionario:"Questionario", id_originale:"ID originale"
+};
+const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi"};
+const label = k => LABELS[k] || k.replace(/_/g," ");
+
+/* Campi mostrabili sulle schede (scelti dall'utente). "d" = misura/dato di uno studio (dal foglio dati_studio). */
+const BASE_FIELDS = ["vehicle","gruppo_sintattico","pattern","valenza","classe_lessicale","tenor","dominio_sorgente","dominio_target","tag_usas","studi","lingua","fonte","note"];
+const DEFAULT_SHOWN = ["vehicle","gruppo_sintattico","studi"];
+
+/* Filtri a tendina (compaiono solo se ci sono valori). */
 const FILTERS = [
-  {k:"pattern", label:"Tutti i pattern"},
-  {k:"classe_lessicale", label:"Tutte le classi lessicali"},
+  {k:"gruppo_sintattico", label:"Tutti i gruppi sintattici"},
   {k:"valenza", label:"Tutte le valenze"},
-  {k:"paper", label:"Tutti i paper", short:true},
+  {k:"classe_lessicale", label:"Tutte le classi lessicali"},
+  {k:"studi", label:"Tutti gli studi", multi:true},
   {k:"fonte", label:"Tutte le fonti", short:true},
   {k:"lingua", label:"Tutte le lingue"},
   {k:"dominio_sorgente", label:"Tutti i domini sorgente"},
   {k:"dominio_target", label:"Tutti i domini target"}
 ];
 
-const DEMO = [
-  {id:"1",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",prompt:"Si intende che Venezia _____ come una perla",convenzionalita:"3.92",adeguatezza_contesto:"3.85",entropia:"0.94",consenso_max:"0.308",n_interpretazioni:"25",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",paper:"Mazzoli, Suozzi & Lebani (2025). CLiC-it 2025",paper_url:"https://aclanthology.org/2025.clicit-1.68",id_originale:"M50",data_inserimento:"2026-11-30"},
-  {id:"2",metafora:"Il tempo è denaro",tenor:"tempo",vehicle:"denaro",dominio_sorgente:"ECONOMIA",dominio_target:"TEMPO",lingua:"it",fonte:"esempio",tag_usas:"T1.1; I1",data_inserimento:"2026-11-30"}
+/* Dati di esempio (demo) e legenda di riserva se l'API non la fornisce. */
+const FALLBACK_LEGEND = [
+  {campo:"gruppo_sintattico",valore:"G1",etichetta:"N₁ di N₂",colore:"#1b9e77",descrizione:"Sintagma nominale con complemento di specificazione. Il vehicle è il nome-testa (N₁).",esempio:"Gli agricoltori si trovano in una giungla di burocrazia."},
+  {campo:"gruppo_sintattico",valore:"G2",etichetta:"N ~ Agg · vehicle nominale",colore:"#d95f02",descrizione:"Nome + aggettivo. Il nome è usato metaforicamente (vehicle) e l'aggettivo lo specifica.",esempio:"mettere in piedi questo elefante burocratico"},
+  {campo:"gruppo_sintattico",valore:"G3",etichetta:"N ~ Agg · vehicle aggettivale",colore:"#7570b3",descrizione:"Nome + aggettivo. L'aggettivo è usato metaforicamente (vehicle).",esempio:"una politica estera trasparente"},
+  {campo:"gruppo_sintattico",valore:"G4",etichetta:"N₁ = N₂ · copulare",colore:"#e7298a",descrizione:"Frase copulare «N₁ è N₂»: N₂ è il vehicle.",esempio:"Venezia è una perla"},
+  {campo:"gruppo_sintattico",valore:"G5",etichetta:"V ~ N · verbo intransitivo",colore:"#66a61e",descrizione:"Verbo metaforico intransitivo.",esempio:"chi ha visto evaporare il suo reddito"},
+  {campo:"gruppo_sintattico",valore:"G6",etichetta:"V ~ N · verbo transitivo",colore:"#e6ab02",descrizione:"Verbo metaforico transitivo: il vehicle è solo il verbo.",esempio:"narcotizza il Parlamento"},
+  {campo:"gruppo_sintattico",valore:"G7",etichetta:"V ~ N · verbo + oggetto",colore:"#1f78b4",descrizione:"Espressione verbale metaforica (verbo + oggetto).",esempio:"affonda le sue radici in una cultura profonda"}
 ];
+const DEMO = {
+  metafore:[
+    {id:"1",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",gruppo_sintattico:"G4",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"2",metafora:"Il Governo intende disboscare la giungla normativa.",vehicle:"disboscare la giungla",gruppo_sintattico:"G7",pattern:"V ~ N",valenza:"transitivo",classe_lessicale:"V + N",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
+  ],
+  studi:[{id_studio:"clicit2025",paper:"Mazzoli, Suozzi & Lebani (2025). Language Models and the Magic of Metaphor. CLiC-it 2025, pp. 710–721.",paper_url:"https://aclanthology.org/2025.clicit-1.68",anno:"2025",task:"Questionario di interpretazione con giudizi su scala 1–5.",n_partecipanti:"121",note:""}],
+  dati_studio:[
+    {id_metafora:"1",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:"Media dei giudizi dei partecipanti; valori alti = più convenzionale."},
+    {id_metafora:"1",id_studio:"clicit2025",campo:"prompt",valore:"Si intende che Venezia _____ come una perla",scala:"",n_partecipanti:"",note:"Frase da completare nel questionario."},
+    {id_metafora:"2",id_studio:"clicit2025",campo:"convenzionalita",valore:"2.69",scala:"Likert 1–5",n_partecipanti:"",note:"N non verificato."}
+  ],
+  legenda:FALLBACK_LEGEND.concat([{campo:"studi",valore:"clicit2025",etichetta:"CLiC-it 2025",colore:"#204d43",descrizione:"Mazzoli, Suozzi & Lebani (2025).",esempio:""}])
+};
 
+/* ===== STATO ===== */
 const $ = id => document.getElementById(id);
-let rows = [];
+let rows = [], studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
+let shown = loadShown();
 let editingId = null;
 
+/* ===== UTILITÀ ===== */
 function el(tag, attrs, ...kids){
   const n = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs||{})){
-    if (k === "class") n.className = v; else n.setAttribute(k, v);
+    if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v; else n.setAttribute(k, v);
   }
-  kids.flat().forEach(c => { if (c !== null && c !== undefined && c !== false) n.append(c); });
+  kids.flat(Infinity).forEach(c => { if (c !== null && c !== undefined && c !== false && c !== "") n.append(c); });
   return n;
 }
 const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-const num = s => { const n = parseFloat(String(s||"").replace(",", ".")); return isNaN(n) ? null : n; };
+const num = s => { const n = parseFloat(String(s ?? "").replace(",", ".")); return isNaN(n) ? null : n; };
 const safeUrl = u => /^https?:\/\//i.test(String(u||"").trim()) ? String(u).trim() : null;
-const fmt = s => { const n = num(s); return n === null ? "–" : String(Math.round(n*100)/100); };
+const splitIds = s => String(s||"").split(";").map(x => x.trim()).filter(Boolean);
+function loadShown(){ try{ const v = JSON.parse(localStorage.getItem("mdShown")); if (Array.isArray(v)) return v; }catch(_){} return DEFAULT_SHOWN.slice(); }
+function saveShown(){ try{ localStorage.setItem("mdShown", JSON.stringify(shown)); }catch(_){} }
+const leg = (campo, valore) => (LEG[campo] || {})[valore] || null;
+const colorOf = (campo, valore) => { const l = leg(campo, valore); return l && /^#[0-9a-f]{3,8}$/i.test(l.colore||"") ? l.colore : null; };
+const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichetta ? (campo === "gruppo_sintattico" ? v+" · "+l.etichetta : l.etichetta) : v; };
 
+function objects(t){ return (t.rows||[]).map(r => { const o = {}; t.headers.forEach((h,i) => o[h] = r[i] ?? ""); return o; }); }
+
+function ingest(tables){
+  rows = objects(tables.metafore || {headers:[],rows:[]});
+  studi = {}; objects(tables.studi || {headers:[],rows:[]}).forEach(s => studi[s.id_studio] = s);
+  byMeta = {}; const mk = new Set();
+  objects(tables.dati_studio || {headers:[],rows:[]}).forEach(d => { (byMeta[d.id_metafora] ||= []).push(d); mk.add(d.campo); });
+  measureKeys = [...mk];
+  LEG = {}; LEGLIST = objects(tables.legenda || {headers:[],rows:[]});
+  if (!LEGLIST.length) LEGLIST = FALLBACK_LEGEND.slice();
+  LEGLIST.forEach(l => { (LEG[l.campo] ||= {})[l.valore] = l; });
+}
+
+/* ===== CARICAMENTO ===== */
 async function load(){
   $("list").replaceChildren(el("div",{class:"empty"},"Caricamento…"));
   $("demoBanner").hidden = !!API_URL;
-  if (!API_URL){ rows = DEMO.slice(); return render(true); }
+  if (!API_URL){
+    const t = {}; for (const [k,v] of Object.entries(DEMO)) t[k] = {headers: Object.keys(v[0]), rows: v.map(o => Object.keys(v[0]).map(h => o[h] ?? ""))};
+    ingest(t); return render(true);
+  }
   try{
     const r = await fetch(API_URL);
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || "Errore API");
-    rows = j.rows;
+    // nuovo formato (4 fogli) oppure vecchio (solo metafore)
+    ingest(j.tables ? j.tables : {metafore:{headers:j.headers||Object.keys((j.rows||[{}])[0]||{}), rows:(j.rows||[]).map(o => (j.headers||Object.keys(j.rows[0]||{})).map(h => o[h] ?? ""))}});
     render(true);
   }catch(e){
     $("list").replaceChildren(el("div",{class:"err"},"Impossibile caricare il dataset: "+e.message));
   }
 }
 
+/* ===== MISURE DI STUDIO ===== */
+const recsFor = (r, campo) => (byMeta[r.id] || []).filter(d => d.campo === campo);
+function fmtVal(d){
+  const n = num(d.valore);
+  if (n === null || !/^[\d.,\-\s]+$/.test(String(d.valore))) return String(d.valore ?? "");
+  return /conteggio/i.test(d.scala||"") ? String(Math.round(n)) : String(Math.round(n*100)/100);
+}
+function measureMeta(d){
+  const parts = [];
+  if (d.scala && !/conteggio/i.test(d.scala)) parts.push(d.scala);
+  if (d.scala && !/conteggio/i.test(d.scala)) parts.push(d.n_partecipanti ? "N = "+d.n_partecipanti : "N n.d.");
+  return parts.join(" · ");
+}
+const convOf = r => { const d = recsFor(r,"convenzionalita")[0]; return d ? num(d.valore) : null; };
+
+/* ===== PILLOLE E LEGENDA ===== */
+function pill(text, color, opts={}){
+  const tip = opts.tip || "";
+  const attrs = {class:"pill"+(opts.strong?" strong":""), style: color ? "--c:"+color : "", ...(tip?{title:tip}:{})};
+  if (opts.legend){
+    attrs.type = "button";
+    const b = el("button", attrs, text);
+    b.addEventListener("click", e => { e.stopPropagation(); openLegend(opts.legend[0], opts.legend[1]); });
+    return b;
+  }
+  return el("span", attrs, text);
+}
+function legPill(campo, valore){
+  if (!valore) return null;
+  const l = leg(campo, valore);
+  const c = colorOf(campo, valore);
+  const text = campo === "gruppo_sintattico" ? valore + (l ? " · " + l.etichetta : "") : (l && l.etichetta ? l.etichetta : valore);
+  return pill(text, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
+}
+
+function openLegend(focusCampo, focusValore){
+  const d = $("dlgLegend");
+  const camps = [...new Set(LEGLIST.map(l => l.campo))];
+  let target = null;
+  const body = camps.map(c => el("div",{class:"legsec"},
+    el("h3",{}, GROUP_TITLES[c] || label(c)),
+    ...LEGLIST.filter(l => l.campo === c).map(l => {
+      const hl = c === focusCampo && l.valore === focusValore;
+      const n = el("div",{class:"leg"+(hl?" hl":""), style:"--c:"+(/^#[0-9a-f]{3,8}$/i.test(l.colore||"")?l.colore:"var(--muted)")},
+        el("span",{class:"sw"}),
+        el("div",{}, el("div",{class:"t"}, c === "gruppo_sintattico" ? l.valore+" · "+l.etichetta : (l.etichetta || l.valore)),
+          l.descrizione ? el("div",{class:"d"}, l.descrizione) : "",
+          l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""));
+      if (hl) target = n;
+      return n;
+    })));
+  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×");
+  close.addEventListener("click", () => d.close());
+  d.replaceChildren(el("div",{class:"dhead"}, el("h2",{},"Legenda"), close),
+    el("p",{class:"hint"},"I colori e i testi si modificano nel foglio «legenda» del Sheet."), ...body);
+  if (!d.open) d.showModal();
+  if (target) target.scrollIntoView({block:"center"});
+}
+
+/* ===== FILTRI / ORDINE ===== */
+function valuesFor(f){
+  const set = new Set();
+  rows.forEach(r => (f.multi ? splitIds(r[f.k]) : [(r[f.k]||"").trim()]).forEach(v => v && set.add(v)));
+  return [...set].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
+}
 function buildFilters(){
   const box = $("filters");
-  const prev = {};
-  box.querySelectorAll("select").forEach(s => prev[s.dataset.k] = s.value);
+  const prev = {}; box.querySelectorAll("select").forEach(s => prev[s.dataset.k] = s.value);
   box.replaceChildren();
   FILTERS.forEach(f => {
-    const vals = [...new Set(rows.map(r => (r[f.k]||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-    if (!vals.length) return;
-    const sel = el("select",{"aria-label":f.label,"data-k":f.k},
-      el("option",{value:""},f.label),
-      ...vals.map(v => el("option",{value:v}, f.short && v.length > 38 ? v.slice(0,36)+"…" : v)));
+    const vals = valuesFor(f); if (!vals.length) return;
+    const sel = el("select",{"aria-label":f.label,"data-k":f.k}, el("option",{value:""},f.label),
+      ...vals.map(v => { const t = optLabel(f.k, v); return el("option",{value:v}, f.short && t.length > 38 ? t.slice(0,36)+"…" : t); }));
     if (vals.includes(prev[f.k])) sel.value = prev[f.k];
     sel.addEventListener("change", () => render(false));
     box.append(sel);
   });
   const mk = key => [...new Set(rows.map(r => (r[key]||"").trim()).filter(Boolean))].map(v => el("option",{value:v}));
-  $("dlSrc").replaceChildren(...mk("dominio_sorgente"));
-  $("dlTgt").replaceChildren(...mk("dominio_target"));
+  $("dlSrc").replaceChildren(...mk("dominio_sorgente")); $("dlTgt").replaceChildren(...mk("dominio_target"));
+  $("dlGrp").replaceChildren(...Object.keys(LEG.gruppo_sintattico||{}).map(v => el("option",{value:v}, optLabel("gruppo_sintattico",v))));
+  $("dlStudi").replaceChildren(...Object.keys(studi).map(v => el("option",{value:v})));
 }
-
+const SEARCH_KEYS = () => ["metafora","vehicle","tenor","note","tag_usas","dominio_sorgente","dominio_target","pattern","fonte"];
 function visibleRows(){
   const q = norm($("q").value);
   const active = [...$("filters").querySelectorAll("select")].filter(s => s.value);
-  const out = rows.filter(r =>
-    active.every(s => r[s.dataset.k] === s.value) &&
-    (!q || norm(FIELD_KEYS.map(f => r[f]).join(" ")).includes(q)));
-  const by = $("sort").value;
+  const out = rows.filter(r => active.every(s => {
+    const f = FILTERS.find(x => x.k === s.dataset.k);
+    return f.multi ? splitIds(r[f.k]).includes(s.value) : r[f.k] === s.value;
+  }) && (!q || norm(SEARCH_KEYS().map(k => r[k]).join(" ")).includes(q)));
   const id = r => Number(r.id) || 0;
-  const cv = (r, d) => num(r.convenzionalita) ?? d;
   out.sort({
-    idDesc: (a,b) => id(b)-id(a),
-    idAsc:  (a,b) => id(a)-id(b),
-    convAsc:  (a,b) => cv(a,99)-cv(b,99),
-    convDesc: (a,b) => cv(b,-1)-cv(a,-1),
+    idDesc: (a,b) => id(b)-id(a), idAsc: (a,b) => id(a)-id(b),
+    convAsc: (a,b) => (convOf(a) ?? 99)-(convOf(b) ?? 99), convDesc: (a,b) => (convOf(b) ?? -1)-(convOf(a) ?? -1),
     vehicle: (a,b) => (a.vehicle||"").localeCompare(b.vehicle||"")
-  }[by]);
+  }[$("sort").value]);
   return out;
 }
-
-function render(refreshFilters){
-  if (refreshFilters) buildFilters();
+function render(refresh){
+  if (refresh){ buildFilters(); buildFieldsBox(); }
   const out = visibleRows();
   $("count").textContent = out.length + " di " + rows.length + " metafore";
   $("list").replaceChildren(...(out.length ? out.map(card) : [el("div",{class:"empty"},"Nessuna metafora trovata.")]));
 }
 
-// Evidenzia il vehicle dentro la frase (senza HTML: solo nodi di testo e <mark>).
-function highlight(text, term){
+/* ===== SCHEDA COMPATTA ===== */
+function highlight(text, term, color){
   const t = String(text||""), v = String(term||"").trim();
   if (!v) return [t];
   const i = norm(t).indexOf(norm(v));
   if (i < 0 || norm(t).length !== t.length) return [t];
-  return [t.slice(0,i), el("mark",{}, t.slice(i, i+v.length)), t.slice(i+v.length)];
+  return [t.slice(0,i), el("mark",{style: color ? "--c:"+color : ""}, t.slice(i, i+v.length)), t.slice(i+v.length)];
 }
-
+function fieldView(k, r){
+  if (k === "vehicle") return r.vehicle ? pill(r.vehicle, colorOf("gruppo_sintattico", r.gruppo_sintattico) || "var(--accent)", {strong:true}) : null;
+  if (k === "gruppo_sintattico" || k === "valenza") return legPill(k, r[k]);
+  if (k === "studi") return splitIds(r.studi).length ? el("span",{class:"row"}, ...splitIds(r.studi).map(s => legPill("studi", s) || pill(s, null, {}))) : null;
+  if (k === "tag_usas"){ const t = splitIds(r.tag_usas); return t.length ? el("span",{class:"tags"}, ...t.map(x => el("span",{class:"tag"},x))) : null; }
+  if (measureKeys.includes(k)){
+    const ds = recsFor(r, k); if (!ds.length) return null;
+    return el("div",{class:"kv"}, el("b",{}, label(k)+": "), ds.map((d,i) => [i?" · ":"", fmtVal(d), " ", el("span",{class:"sc", title:d.note||""}, measureMeta(d) ? "("+measureMeta(d)+")" : "")]));
+  }
+  if (!r[k]) return null;
+  if (k === "pattern" || k === "classe_lessicale") return pill(r[k], null, {});
+  return el("div",{class:"kv"}, el("b",{}, label(k)+": "), r[k]);
+}
 function card(r){
-  const tags = (r.tag_usas||"").split(";").map(t=>t.trim()).filter(Boolean);
-  const edit = el("button",{class:"link",type:"button"},"modifica");
-  edit.addEventListener("click", () => openDialog(r));
-  const url = safeUrl(r.paper_url);
-  const hasStats = ["convenzionalita","adeguatezza_contesto","entropia","consenso_max","n_interpretazioni"].some(k => r[k]);
-  const hasDomains = r.dominio_sorgente || r.dominio_target;
-  return el("article",{class:"card"},
-    el("h3",{}, ...highlight(r.metafora, r.vehicle)),
-    el("div",{class:"row"},
-      r.vehicle ? el("span",{class:"pill strong"}, r.vehicle) : "",
-      r.pattern ? el("span",{class:"pill"}, r.pattern) : "",
-      r.classe_lessicale ? el("span",{class:"pill"}, r.classe_lessicale) : "",
-      r.valenza && r.valenza !== "nessuno" ? el("span",{class:"pill"}, r.valenza) : ""),
-    hasDomains ? el("div",{class:"row"},
-      el("span",{class:"pill"}, r.dominio_target || "—"), el("span",{class:"arrow"},"←"), el("span",{class:"pill"}, r.dominio_sorgente || "—")) : "",
-    r.tenor ? el("div",{class:"kv"}, el("b",{},"Tenor: "), r.tenor) : "",
-    r.prompt ? el("div",{class:"kv"}, el("b",{},"Prompt: "), r.prompt) : "",
-    hasStats ? el("div",{class:"stats"},
-      stat("conv.", r.convenzionalita), stat("contesto", r.adeguatezza_contesto),
-      stat("entropia", r.entropia), stat("consenso", r.consenso_max), stat("n. int.", r.n_interpretazioni)) : "",
-    tags.length ? el("div",{class:"tags"}, ...tags.map(t => el("span",{class:"tag"},t))) : "",
-    r.note ? el("div",{class:"kv"}, r.note) : "",
-    r.paper ? el("div",{class:"kv"}, "📄 ", url ? el("a",{href:url,target:"_blank",rel:"noopener noreferrer"}, r.paper) : r.paper) : "",
-    el("footer",{}, el("span",{}, [r.lingua, r.fonte && r.fonte.length > 30 ? r.fonte.slice(0,28)+"…" : r.fonte, r.id_originale].filter(Boolean).join(" · ")), edit)
-  );
+  const c = colorOf("gruppo_sintattico", r.gruppo_sintattico);
+  const pills = [], lines = [];
+  shown.forEach(k => { const v = fieldView(k, r); if (!v) return; (v.classList && (v.classList.contains("pill") || v.classList.contains("row") || v.classList.contains("tags")) ? pills : lines).push(v); });
+  const n = el("article",{class:"card", tabindex:"0", role:"button", "aria-label":"Apri scheda: "+(r.vehicle||r.metafora), style: c ? "--c:"+c : ""},
+    el("h3",{}, ...highlight(r.metafora, r.vehicle, c)),
+    pills.length ? el("div",{class:"row"}, ...pills) : "", ...lines);
+  const open = () => openDetail(r);
+  n.addEventListener("click", open);
+  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+  return n;
 }
-function stat(label, v){ return el("div",{}, el("b",{}, fmt(v)), label); }
 
+/* ===== SCHEDA DETTAGLIATA ===== */
+function openDetail(r){
+  const d = $("dlgDetail");
+  const c = colorOf("gruppo_sintattico", r.gruppo_sintattico);
+  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×");
+  close.addEventListener("click", () => d.close());
+  const edit = el("button",{type:"button"},"Modifica");
+  edit.addEventListener("click", () => { d.close(); openForm(r); });
+
+  const g = leg("gruppo_sintattico", r.gruppo_sintattico);
+  const propsKeys = ["vehicle","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"];
+  const props = el("dl",{class:"props"});
+  propsKeys.forEach(k => {
+    if (!r[k]) return;
+    let v;
+    if (k === "gruppo_sintattico" || k === "valenza") v = el("span",{}, legPill(k, r[k]), (k==="gruppo_sintattico" && g && g.descrizione) ? el("div",{class:"kv"}, g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : "");
+    else if (k === "tag_usas") v = el("span",{class:"tags"}, ...splitIds(r[k]).map(x => el("span",{class:"tag"},x)));
+    else v = r[k];
+    props.append(el("dt",{}, label(k)), el("dd",{}, v));
+  });
+
+  const ids = [...new Set([...splitIds(r.studi), ...(byMeta[r.id]||[]).map(x => x.id_studio)])];
+  const studySecs = ids.map(sid => {
+    const s = studi[sid] || {};
+    const url = safeUrl(s.paper_url);
+    const recs = (byMeta[r.id]||[]).filter(x => x.id_studio === sid);
+    const isNum = x => x.scala !== "" || /^[\d.,\-]+$/.test(String(x.valore));
+    const ordered = [...recs.filter(isNum), ...recs.filter(x => !isNum(x))];
+    return el("div",{class:"study", style:"--c:"+(colorOf("studi", sid) || "var(--accent)")},
+      el("div",{class:"row"}, legPill("studi", sid) || pill(sid, null, {})),
+      s.paper ? el("div",{class:"cit"}, "📄 ", url ? el("a",{href:url,target:"_blank",rel:"noopener noreferrer"}, s.paper) : s.paper) : "",
+      s.task ? el("div",{class:"task"}, s.task) : "",
+      s.n_partecipanti ? el("div",{class:"task"}, "Partecipanti allo studio: "+s.n_partecipanti+(s.note ? " — "+s.note : "")) : (s.note ? el("div",{class:"task"}, s.note) : ""),
+      ordered.length ? el("div",{class:"meas"}, ...ordered.map(m => el("div",{class:"m"},
+        el("div",{class:"mh"}, el("span",{}, label(m.campo)), el("b",{}, fmtVal(m))),
+        (measureMeta(m) || m.note) ? el("div",{class:"mn"}, [measureMeta(m), m.note].filter(Boolean).join(" — ")) : ""))) : "");
+  });
+
+  d.replaceChildren(
+    el("div",{class:"dhead"}, el("h2",{}, "Scheda #"+r.id), close),
+    el("div",{class:"sent", style: c ? "--c:"+c : ""}, ...highlight(r.metafora, r.vehicle, c)),
+    props,
+    el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
+    el("div",{class:"actions"}, edit, el("button",{class:"primary",type:"button", id:"dClose"},"Chiudi")));
+  $("dClose").addEventListener("click", () => d.close());
+  d.showModal();
+}
+
+/* ===== CAMPI DA MOSTRARE ===== */
+function buildFieldsBox(){
+  const box = $("fieldsBox");
+  const grp = (title, keys) => [el("h4",{},title), ...keys.map(k => {
+    const cb = el("input",{type:"checkbox", value:k}); cb.checked = shown.includes(k);
+    cb.addEventListener("change", () => {
+      shown = [...BASE_FIELDS, ...measureKeys].filter(x => x === k ? cb.checked : shown.includes(x));
+      saveShown(); render(false);
+    });
+    return el("label",{}, cb, label(k));
+  })];
+  const reset = el("button",{class:"link",type:"button"},"ripristina");
+  reset.addEventListener("click", () => { shown = DEFAULT_SHOWN.slice(); saveShown(); buildFieldsBox(); render(false); });
+  box.replaceChildren(...grp("Proprietà della metafora", BASE_FIELDS), ...(measureKeys.length ? grp("Misure e dati degli studi", measureKeys) : []), el("div",{class:"hint", style:"margin-top:8px"}, reset));
+}
+$("btnFields").addEventListener("click", e => {
+  e.stopPropagation(); const b = $("fieldsBox"); b.hidden = !b.hidden; $("btnFields").setAttribute("aria-expanded", String(!b.hidden));
+});
+document.addEventListener("click", e => { if (!$("fieldsPop").contains(e.target)){ $("fieldsBox").hidden = true; $("btnFields").setAttribute("aria-expanded","false"); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("fieldsBox").hidden = true; });
+
+/* ===== FORM ===== */
 function field(f){
   const tag = f.type === "textarea" ? "textarea" : "input";
-  const inp = el(tag, {name:f.k, ...(f.type==="textarea" ? {rows:"2"} : {type: f.type||"text"}), ...(f.required?{required:""}:{}), ...(f.list?{list:f.list}:{})});
-  return el("label",{}, f.label, inp);
+  const inp = el(tag, {name:f.k, ...(f.type==="textarea" ? {rows:"2"} : {type:"text"}), ...(f.required?{required:""}:{}), ...(f.list?{list:f.list}:{})});
+  return el("label",{class:"f"}, f.label, inp);
 }
 function buildForm(){
   const mk = list => list.map(x => Array.isArray(x) ? el("div",{class:"row2"}, ...x.map(field)) : field(x));
-  $("mainFields").replaceChildren(...mk(MAIN));
-  $("moreFields").replaceChildren(...mk(MORE));
+  $("mainFields").replaceChildren(...mk(MAIN)); $("moreFields").replaceChildren(...mk(MORE));
 }
-
-function openDialog(rec){
+function openForm(rec){
   editingId = rec ? rec.id : null;
-  $("dlgTitle").textContent = rec ? "Modifica metafora #"+rec.id : "Nuova metafora";
-  FLAT.forEach(f => { $("form").elements[f.k].value = rec ? (rec[f.k]||"") : (f.def||""); });
+  $("formTitle").textContent = rec ? "Modifica metafora #"+rec.id : "Nuova metafora";
+  FLAT.forEach(f => { $("form").elements[f.k].value = rec ? (rec[f.k]||"") : (f.def || (f.k==="studi" ? "" : "")); });
   try{ $("token").value = localStorage.getItem("mdTok") || ""; }catch(_){ $("token").value = ""; }
-  $("msg").textContent = "";
-  $("dlg").showModal();
+  $("msg").textContent = ""; $("dlgForm").showModal();
 }
-
 async function save(ev){
   ev.preventDefault();
-  const rec = {};
-  FLAT.forEach(f => rec[f.k] = $("form").elements[f.k].value.trim());
+  const rec = {}; FLAT.forEach(f => rec[f.k] = $("form").elements[f.k].value.trim());
   if (!rec.metafora) return;
   if (editingId) rec.id = editingId;
   const token = $("token").value;
@@ -313,42 +528,40 @@ async function save(ev){
       if (editingId) Object.assign(rows.find(r => r.id === editingId), rec);
       else rows.push({...rec, id:String(rows.length+1), data_inserimento:new Date().toISOString().slice(0,10)});
     } else {
-      // text/plain evita il preflight CORS, che Apps Script non gestisce
-      const r = await fetch(API_URL, {
-        method:"POST",
-        headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify({action: editingId ? "update" : "add", token, record: rec})
-      });
+      const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({action: editingId ? "update" : "add", token, record: rec})});
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "Errore");
       try{ localStorage.setItem("mdTok", token); }catch(_){}
       await load();
     }
-    $("dlg").close();
-    render(true);
-  }catch(e){
-    $("msg").textContent = "Errore: " + e.message;
-  }finally{
-    $("btnSave").disabled = false;
-  }
+    $("dlgForm").close(); render(true);
+  }catch(e){ $("msg").textContent = "Errore: " + e.message; }
+  finally{ $("btnSave").disabled = false; }
 }
 
+/* ===== CSV ===== */
 function exportCsv(){
-  const cols = ["id", ...FIELD_KEYS, "data_inserimento"];
+  const cols = [...new Set([...Object.keys(rows[0]||{})])];
+  const mcols = measureKeys.filter(k => (byMeta[rows[0]?.id]||[]).some(d => d.campo === k) || true);
   const esc = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n;]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-  const csv = [cols.join(","), ...visibleRows().map(r => cols.map(c => esc(r[c])).join(","))].join("\n");
-  const a = el("a",{href:URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"})), download:"metafore.csv"});
+  const lines = [[...cols, ...mcols].join(","), ...visibleRows().map(r => [...cols.map(c => r[c]), ...mcols.map(k => recsFor(r,k).map(d => d.valore).join(" | "))].map(esc).join(","))];
+  const a = el("a",{href:URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"})), download:"metafore.csv"});
   document.body.append(a); a.click(); a.remove();
 }
 
+/* ===== AVVIO ===== */
 buildForm();
 $("q").addEventListener("input", () => render(false));
 $("sort").addEventListener("change", () => render(false));
-$("btnAdd").addEventListener("click", () => openDialog(null));
+$("btnAdd").addEventListener("click", () => openForm(null));
 $("btnReload").addEventListener("click", load);
 $("btnCsv").addEventListener("click", exportCsv);
-$("btnCancel").addEventListener("click", () => $("dlg").close());
+$("btnLegend").addEventListener("click", () => openLegend());
+$("btnLegend2").addEventListener("click", () => openLegend());
+$("btnCancel").addEventListener("click", () => $("dlgForm").close());
 $("form").addEventListener("submit", save);
+["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
 load();
 </script>
 </body>

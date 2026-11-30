@@ -1,30 +1,39 @@
 /**
  * API del dataset metafore (Apps Script collegato al Google Sheet).
  *
+ * Il Sheet ha 4 fogli:
+ *   metafore     una riga per metafora: solo proprietà della metafora (si modifica anche dal sito)
+ *   studi        un paper/esperimento per riga: citazione, link, task, n. partecipanti
+ *   dati_studio  misure e dati legati a uno studio: una riga per metafora x studio x campo
+ *                (id_metafora, id_studio, campo, valore, scala, n_partecipanti, note)
+ *   legenda      colori e spiegazioni dei tipi (campo, valore, etichetta, colore, descrizione, esempio)
+ *
  * SETUP (una volta sola):
  *  1. Nel Sheet: Estensioni > Apps Script, incolla questo file al posto di Code.gs.
- *  2. Impostazioni progetto (icona ingranaggio) > Proprietà script > Aggiungi proprietà:
+ *  2. Impostazioni progetto (ingranaggio) > Proprietà script > aggiungi:
  *       WRITE_TOKEN = una password lunga a tua scelta (serve per scrivere dal sito)
- *  3. Distribuisci > Nuova distribuzione > tipo "App web":
- *       Esegui come: Me   |   Chi ha accesso: Chiunque
- *     Copia l'URL che finisce in /exec e incollalo in API_URL dentro index.html.
- *  4. Ogni volta che modifichi questo codice: Distribuisci > Gestisci distribuzioni > matita > Nuova versione.
+ *  3. Distribuisci > Gestisci distribuzioni > matita > Versione: "Nuova versione" > Distribuisci.
+ *     (L'URL /exec resta lo stesso. Una prima volta: Nuova distribuzione > App web,
+ *      Esegui come: Me, Chi ha accesso: Chiunque.)
  *
- * Le colonne vengono lette dalla riga 1 del primo foglio: per aggiungere un campo basta
- * aggiungere una colonna nel Sheet (e poi mostrarla nell'interfaccia).
+ * Le colonne si leggono dalla riga 1 di ogni foglio: per aggiungere un campo basta
+ * aggiungere una colonna nel Sheet (e poi, se serve, mostrarla nell'interfaccia).
  *
- * Lettura: pubblica (GET).  Scrittura: richiede WRITE_TOKEN (POST).
+ * Lettura: pubblica (GET).  Scrittura (solo foglio "metafore"): richiede WRITE_TOKEN (POST).
  */
 
-// Campi che l'interfaccia può modificare. Gli altri (id, data_inserimento) sono gestiti dallo script.
+const MAIN_SHEET = 'metafore';
+const READ_SHEETS = ['metafore', 'studi', 'dati_studio', 'legenda'];
+// Campi gestiti dallo script: non modificabili dal sito.
 const AUTO_FIELDS = ['id', 'data_inserimento'];
 
-function sheet_() {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+function sheet_(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(name) || (name === MAIN_SHEET ? ss.getSheets()[0] : null);
 }
 
-function headers_() {
-  const sh = sheet_();
+function headers_(sh) {
+  if (sh.getLastColumn() < 1) return [];
   return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
     .map(h => String(h).trim()).filter(h => h !== '');
 }
@@ -40,24 +49,32 @@ function safe_(v) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
-function readAll_() {
-  const sh = sheet_();
-  const H = headers_();
+// Tabella compatta: {headers, rows: [[...], ...]}
+function table_(name) {
+  const sh = sheet_(name);
+  if (!sh) return { headers: [], rows: [] };
+  const H = headers_(sh);
   const last = sh.getLastRow();
-  if (last < 2) return [];
-  const values = sh.getRange(2, 1, last - 1, H.length).getDisplayValues();
-  return values
-    .filter(r => r[0] !== '' || r[1] !== '')
-    .map(r => {
-      const o = {};
-      H.forEach((h, i) => { o[h] = r[i]; });
-      return o;
-    });
+  if (!H.length || last < 2) return { headers: H, rows: [] };
+  const rows = sh.getRange(2, 1, last - 1, H.length).getDisplayValues()
+    .filter(r => r.some(c => c !== ''));
+  return { headers: H, rows: rows };
+}
+
+function readMetafore_() {
+  const t = table_(MAIN_SHEET);
+  return t.rows.map(r => {
+    const o = {};
+    t.headers.forEach((h, i) => { o[h] = r[i]; });
+    return o;
+  });
 }
 
 function doGet() {
   try {
-    return json_({ ok: true, headers: headers_(), rows: readAll_() });
+    const tables = {};
+    READ_SHEETS.forEach(n => { tables[n] = table_(n); });
+    return json_({ ok: true, tables: tables });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }
@@ -73,8 +90,8 @@ function doPost(e) {
     }
     lock.waitLock(10000);
 
-    const sh = sheet_();
-    const H = headers_();
+    const sh = sheet_(MAIN_SHEET);
+    const H = headers_(sh);
     const rec = body.record || {};
     const today = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd');
 
@@ -82,7 +99,7 @@ function doPost(e) {
       if (!String(rec.metafora || '').trim()) {
         return json_({ ok: false, error: 'Il campo "metafora" è obbligatorio' });
       }
-      const ids = readAll_().map(r => Number(r.id) || 0);
+      const ids = readMetafore_().map(r => Number(r.id) || 0);
       const id = (ids.length ? Math.max.apply(null, ids) : 0) + 1;
       const row = H.map(h => {
         if (h === 'id') return id;
@@ -102,7 +119,6 @@ function doPost(e) {
       const current = sh.getRange(rowNum, 1, 1, H.length).getValues()[0];
       const out = H.map((h, i) => {
         if (AUTO_FIELDS.indexOf(h) >= 0) return current[i];
-        // se il campo non è nel form, lascia il valore com'è
         return (h in rec) ? safe_(rec[h]) : current[i];
       });
       sh.getRange(rowNum, 1, 1, H.length).setValues([out]);
