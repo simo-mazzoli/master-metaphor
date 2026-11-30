@@ -233,6 +233,7 @@
   <div class="meta">
     <span id="count"></span>
     <span class="ctl">
+      <label title="Stessa frase e stesso vehicle in più righe del Sheet: una sola voce con tutti i gruppi"><input type="checkbox" id="gMerge"> unisci doppioni</label>
       <span id="gctl" hidden class="ctl">
         <label><input type="checkbox" id="gRep"> solo vehicle ripetuti</label>
         <label>Ordine <select id="gSort"><option value="count">più metafore</option><option value="az">A → Z</option></select></label>
@@ -318,7 +319,7 @@ const BASE_FIELDS = ["vehicle","gruppo_sintattico","pattern","valenza","classe_l
 const DEFAULT_SHOWN = ["vehicle","gruppo_sintattico","convenzionalita","studi"];
 
 const FILTERS = [
-  {k:"gruppo_sintattico", label:"Gruppo sintattico"},
+  {k:"gruppo_sintattico", label:"Gruppo sintattico", multi:true},
   {k:"gruppo_stato", label:"Stato del gruppo"},
   {k:"classe_lessicale", label:"Classe lessicale"},
   {k:"valenza", label:"Valenza"},
@@ -354,7 +355,9 @@ const DEMO = {
     {id:"1",metafora:"Alle opposizioni brucia il fatto che questo Governo sia riuscito ad aumentare i propri consensi.",vehicle:"bruciare",forma_nel_testo:"brucia",gruppo_sintattico:"G5",pattern:"V ~ N",valenza:"intransitivo",classe_lessicale:"V",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",studi:"clicit2025",data_inserimento:"2026-11-30"},
     {id:"2",metafora:"Programmi TV su argomenti storici bruciano anche, negli ascolti, altri programmi.",vehicle:"bruciare",forma_nel_testo:"bruciano",gruppo_sintattico:"G5",gruppo_stato:"da_verificare",pattern:"V ~ N",valenza:"transitivo",classe_lessicale:"V",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
     {id:"3",metafora:"Il Paese affonda per i problemi che voi create da trent'anni.",vehicle:"affondare",forma_nel_testo:"affonda",classe_lessicale:"V",lingua:"it",studi:"xprag2026",data_inserimento:"2026-11-30"},
-    {id:"4",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",forma_nel_testo:"perla",gruppo_sintattico:"G4",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
+    {id:"4",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",forma_nel_testo:"perla",gruppo_sintattico:"G4",gruppo_stato:"originale",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"5",metafora:"La scuola è il pilastro della crescita.",vehicle:"pilastro",forma_nel_testo:"pilastro",gruppo_sintattico:"G4",gruppo_stato:"originale",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"6",metafora:"La scuola è il pilastro della crescita.",vehicle:"pilastro",forma_nel_testo:"pilastro",gruppo_sintattico:"G1",gruppo_stato:"originale",pattern:"N₁ di N₂",valenza:"nessuno",classe_lessicale:"N₁",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
   ],
   studi:[
     {id_studio:"clicit2025",paper:"Mazzoli, Suozzi & Lebani (2025). Language Models and the Magic of Metaphor. CLiC-it 2025, pp. 710–721.",paper_url:"https://aclanthology.org/2025.clicit-1.68",anno:"2025",task:"Questionario di interpretazione con giudizi su scala 1–5.",n_partecipanti:"121",note:""},
@@ -364,7 +367,9 @@ const DEMO = {
     {id_metafora:"1",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.857",scala:"Likert 1–5",n_partecipanti:"14",note:"Media dei giudizi; valori alti = più convenzionale."},
     {id_metafora:"2",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.31",scala:"Likert 1–5",n_partecipanti:"",note:"N non verificato."},
     {id_metafora:"3",id_studio:"xprag2026",campo:"convenzionalita",valore:"4.1",scala:"Slider 1–7",n_partecipanti:"10",note:"Media dei giudizi su quanto spesso si incontra l'uso."},
-    {id_metafora:"4",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:""}
+    {id_metafora:"4",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:""},
+    {id_metafora:"5",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.42",scala:"Likert 1–5",n_partecipanti:"12",note:""},
+    {id_metafora:"6",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.54",scala:"Likert 1–5",n_partecipanti:"13",note:""}
   ],
   legenda:FALLBACK_LEGEND.concat([
     {campo:"studi",valore:"clicit2025",etichetta:"CLiC-it 2025",colore:"#204d43",descrizione:"Mazzoli, Suozzi & Lebani (2025).",esempio:""},
@@ -373,7 +378,8 @@ const DEMO = {
 
 /* ===== STATO ===== */
 const $ = id => document.getElementById(id);
-let rows = [], studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
+let rows = [], entries = [], rowById = {}, studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
+let mergeDup = store("mdMerge", true);
 let shown = store("mdShown2", DEFAULT_SHOWN);
 let view = store("mdView", "rows");
 let gRep = store("mdGRep", true), gSort = store("mdGSort", "count");
@@ -401,7 +407,7 @@ const leg = (campo, valore) => (LEG[campo] || {})[valore] || null;
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c||"");
 const colorOf = (campo, valore) => { const l = leg(campo, valore); return l && isHex(l.colore) ? l.colore : null; };
 const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichetta ? (campo === "gruppo_sintattico" ? v+" · "+l.etichetta : l.etichetta) : v; };
-const rowColor = r => colorOf("gruppo_sintattico", r.gruppo_sintattico);
+const rowColor = r => colorOf("gruppo_sintattico", splitIds(r.gruppo_sintattico)[0]);   // con più gruppi: colore del primo
 /* testo chiaro o scuro sopra un colore, per garantire il contrasto (WCAG) */
 function inkFor(hex){
   if (!isHex(hex)) return "#fff";
@@ -420,7 +426,30 @@ function ingest(tables){
   LEG = {}; LEGLIST = objects(tables.legenda || {headers:[],rows:[]});
   if (!LEGLIST.length) LEGLIST = FALLBACK_LEGEND.slice();
   LEGLIST.forEach(l => { (LEG[l.campo] ||= {})[l.valore] = l; });
+  buildEntries();
 }
+
+/* Voci mostrate: se "unisci doppioni" è attivo, le righe con stessa frase e stesso vehicle (es. la stessa metafora
+   somministrata come «N₁ di N₂» e come «N₁ = N₂») diventano una sola voce con tutti i gruppi. Il Sheet non cambia. */
+const dupKey = r => norm(r.metafora).replace(/[^a-z0-9]+/g," ").trim() + "|" + norm(r.vehicle).trim();
+function buildEntries(){
+  rowById = {}; rows.forEach(r => rowById[r.id] = r);
+  if (!mergeDup){ entries = rows; return; }
+  const m = new Map();
+  rows.forEach(r => { const k = dupKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  entries = [...m.values()].map(g => g.length === 1 ? g[0] : mergeRows(g));
+}
+function mergeRows(g){
+  const order = LEGLIST.filter(l => l.campo === "gruppo_sintattico").map(l => l.valore);
+  const ix = x => { const i = order.indexOf(splitIds(x.gruppo_sintattico)[0]); return i < 0 ? 99 : i; };
+  const gsorted = g.slice().sort((a,b) => ix(a) - ix(b));           // G1, G2… prima di G0
+  const uniq = f => [...new Set(gsorted.flatMap(x => splitIds(x[f])))].join("; ");
+  const e = {...g[0], _ids: g.map(x => x.id), _rows: g};
+  ["gruppo_sintattico","pattern","valenza","classe_lessicale","studi"].forEach(f => e[f] = uniq(f));
+  e.gruppo_stato = g.some(x => x.gruppo_stato === "da_verificare") ? "da_verificare" : g.some(x => x.gruppo_stato === "auto") ? "auto" : g[0].gruppo_stato;
+  return e;
+}
+const underlying = r => r._rows || [r];
 
 async function load(){
   $("list").replaceChildren(el("div",{class:"empty"},"Caricamento…"));
@@ -477,7 +506,10 @@ function marked(r){
 }
 
 /* ===== MISURE DI STUDIO ===== */
-const recsFor = (r, campo) => (byMeta[r.id] || []).filter(d => d.campo === campo);
+const recsOf = r => (r._ids || [r.id]).flatMap(id => byMeta[id] || []);
+const recsFor = (r, campo) => recsOf(r).filter(d => d.campo === campo);
+/* gruppo (o gruppi) a cui si riferisce una misura, utile quando la voce unisce più varianti */
+const variantGroup = d => (rowById[d.id_metafora]?.gruppo_sintattico || "").split(";").map(s => s.trim()).filter(Boolean).join(" + ");
 const isCount = d => /conteggio/i.test(d.scala||"");
 const scaleRange = d => { const m = /(\d+)\s*[–-]\s*(\d+)/.exec(d.scala||""); return m ? [+m[1], +m[2]] : null; };
 function fmtVal(d){
@@ -505,7 +537,8 @@ function convView(r){
   return el("span",{class:"conv"}, ...ds.map(d => {
     const v = num(d.valore), s = scaleRange(d) || [1,5];
     const pct = v === null ? 0 : Math.max(0, Math.min(100, (v-s[0])/(s[1]-s[0])*100));
-    const st = ds.length > 1 ? (leg("studi", d.id_studio)?.etichetta || d.id_studio) : "";
+    const multiStudy = new Set(ds.map(x => x.id_studio)).size > 1;
+    const st = [multiStudy ? (leg("studi", d.id_studio)?.etichetta || d.id_studio) : "", r._ids ? variantGroup(d) : ""].filter(Boolean).join(" · ");
     return el("span",{class:"cl", title:[label("convenzionalita"), st, measureMeta(d), d.note].filter(Boolean).join(" — ")},
       el("span",{class:"bar5"}, el("i",{style:"width:"+pct+"%"})),
       el("span",{}, el("b",{}, fmtVal(d)), " /"+s[1]+" · "+(d.n_partecipanti ? "N="+d.n_partecipanti : "N n.d."), st ? el("span",{class:"st"}, "  "+st) : ""));
@@ -538,9 +571,10 @@ function statoBadge(r){
     r.gruppo_stato === "da_verificare" ? "da verificare" : "auto");
 }
 function groupPill(r){
-  const p = legPill("gruppo_sintattico", r.gruppo_sintattico); if (!p) return null;
+  const ps = splitIds(r.gruppo_sintattico).map(g => legPill("gruppo_sintattico", g)).filter(Boolean);
+  if (!ps.length) return null;
   const b = statoBadge(r);
-  return b ? el("span",{class:"row"}, p, b) : p;
+  return (ps.length > 1 || b) ? el("span",{class:"row"}, ...ps, b) : ps[0];
 }
 function openLegend(focusCampo, focusValore){
   const d = $("dlgLegend"); let target = null;
@@ -603,7 +637,7 @@ function sortVal(r, k){ return (k === "id" || measureKeys.includes(k)) ? measure
 function visibleRows(){
   const q = norm($("q").value);
   const keys = ["metafora","vehicle","forma_nel_testo","tenor","note","tag_usas","dominio_sorgente","dominio_target","pattern","fonte"];
-  const out = rows.filter(r => Object.entries(filt).every(([k,v]) => { const f = FILTERS.find(x => x.k === k); return f && f.multi ? splitIds(r[k]).includes(v) : r[k] === v; })
+  const out = entries.filter(r => Object.entries(filt).every(([k,v]) => { const f = FILTERS.find(x => x.k === k); return f && f.multi ? splitIds(r[k]).includes(v) : r[k] === v; })
     && (!q || norm(keys.map(k => r[k]).join(" ")).includes(q)));
   out.sort((a,b) => {
     const x = sortVal(a, sortKey), y = sortVal(b, sortKey);
@@ -621,9 +655,10 @@ function render(refresh){
   { const n = rows.filter(r => !r.gruppo_sintattico || isPending(r)).length; $("btnTag").textContent = "Tagga" + (n ? " ("+n+")" : ""); }
   ["Rows","Group","Grid"].forEach(n => $("v"+n).setAttribute("aria-pressed", String(view === n.toLowerCase().replace("rows","rows"))));
   $("gctl").hidden = view !== "group"; $("sortWrap").hidden = view === "group";
-  $("gRep").checked = gRep; $("gSort").value = gSort;
+  $("gRep").checked = gRep; $("gSort").value = gSort; $("gMerge").checked = mergeDup;
   const out = visibleRows();
-  if (!out.length){ detailIds = []; $("count").textContent = "0 di " + rows.length + " metafore"; $("list").replaceChildren(el("div",{class:"empty"},"Nessuna metafora trovata.")); return; }
+  const tot = entries.length + (entries.length < rows.length ? " voci (" + rows.length + " righe)" : "");
+  if (!out.length){ detailIds = []; $("count").textContent = "0 di " + entries.length + " metafore"; $("list").replaceChildren(el("div",{class:"empty"},"Nessuna metafora trovata.")); return; }
   if (view === "group"){
     const g = groupRows(out);
     detailIds = g.flatMap(x => x.items.map(r => r.id));
@@ -631,14 +666,14 @@ function render(refresh){
     $("list").replaceChildren(g.length ? el("div",{class:"groups"}, ...g.map(groupView)) : el("div",{class:"empty"},"Nessun vehicle ripetuto con questi filtri."));
   } else {
     detailIds = out.map(r => r.id);
-    $("count").textContent = out.length + " di " + rows.length + " metafore";
+    $("count").textContent = out.length + " di " + tot + (entries.length < rows.length ? "" : " metafore");
     $("list").replaceChildren(view === "grid" ? el("div",{class:"grid"}, ...out.map(card)) : tableView(out));
   }
 }
 function renderStats(){
   const veh = new Set(rows.map(r => norm(r.vehicle)).filter(Boolean));
   $("stats").replaceChildren(
-    el("div",{}, el("b",{}, String(rows.length)), "metafore"),
+    el("div",{}, el("b",{}, String(entries.length)), "metafore"),
     el("div",{}, el("b",{}, String(veh.size)), "vehicle distinti"),
     el("div",{}, el("b",{}, String(Object.keys(studi).length)), "studi"));
 }
@@ -654,7 +689,7 @@ function groupRows(out){
 }
 function groupView(g){
   const classes = [...new Set(g.items.map(r => r.classe_lessicale).filter(Boolean))];
-  const gcols = [...new Set(g.items.map(r => r.gruppo_sintattico).filter(Boolean))];
+  const gcols = [...new Set(g.items.flatMap(r => splitIds(r.gruppo_sintattico)))];
   const stds = [...new Set(g.items.flatMap(r => splitIds(r.studi)))];
   const d = el("details",{class:"g"+""},
     el("summary",{},
@@ -735,22 +770,23 @@ function openDetail(r){
   const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×"); close.addEventListener("click", () => d.close());
   const prev = el("button",{type:"button","aria-label":"Precedente",title:"← precedente"},"‹"), next = el("button",{type:"button","aria-label":"Successiva",title:"successiva →"},"›");
   prev.addEventListener("click", () => step(-1)); next.addEventListener("click", () => step(1));
-  const edit = el("button",{type:"button"},"Modifica"); edit.addEventListener("click", () => { d.close(); openForm(r); });
-  const retag = el("button",{type:"button"},"Cambia gruppo"); retag.addEventListener("click", () => { d.close(); openTag("singola", [r.id]); });
-  const g = leg("gruppo_sintattico", r.gruppo_sintattico);
+  const edit = el("button",{type:"button"},"Modifica"); edit.addEventListener("click", () => { d.close(); openForm(rowById[r.id] || r); });
+  const retag = el("button",{type:"button"},"Cambia gruppo"); retag.addEventListener("click", () => { d.close(); openTag("singola", underlying(r).map(x => x.id)); });
+  const gs = splitIds(r.gruppo_sintattico).map(code => leg("gruppo_sintattico", code)).filter(Boolean);
   const props = el("dl",{class:"props"});
   ["vehicle","forma_nel_testo","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"].forEach(k => {
     if (!r[k]) return;
     let v;
-    if (k === "gruppo_sintattico") v = el("span",{}, groupPill(r), (g && g.descrizione) ? el("div",{class:"kv"}, g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : "");
+    if (k === "gruppo_sintattico") v = el("span",{}, groupPill(r), ...gs.map(g => g.descrizione ? el("div",{class:"kv"}, (gs.length > 1 ? g.valore+": " : "") + g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : ""));
     else if (k === "valenza") v = legPill(k, r[k]);
     else if (k === "tag_usas") v = el("span",{class:"tags"}, ...splitIds(r[k]).map(x => el("span",{class:"tag"},x)));
     else v = r[k];
     props.append(el("dt",{}, label(k)), el("dd",{}, v));
   });
-  const ids = [...new Set([...splitIds(r.studi), ...(byMeta[r.id]||[]).map(x => x.id_studio)])];
+  const ids = [...new Set([...splitIds(r.studi), ...recsOf(r).map(x => x.id_studio)])];
+  const merged = underlying(r).length > 1;
   const studySecs = ids.map(sid => {
-    const s = studi[sid] || {}, url = safeUrl(s.paper_url), recs = (byMeta[r.id]||[]).filter(x => x.id_studio === sid);
+    const s = studi[sid] || {}, url = safeUrl(s.paper_url), recs = recsOf(r).filter(x => x.id_studio === sid);
     const isNum = x => x.scala !== "" || /^[\d.,\-]+$/.test(String(x.valore));
     const ordered = [...recs.filter(isNum), ...recs.filter(x => !isNum(x))];
     return el("div",{class:"study"},
@@ -759,7 +795,7 @@ function openDetail(r){
       s.task ? el("div",{class:"task"}, s.task) : "",
       s.n_partecipanti ? el("div",{class:"task"}, "Partecipanti allo studio: "+s.n_partecipanti+(s.note ? " — "+s.note : "")) : (s.note ? el("div",{class:"task"}, s.note) : ""),
       ordered.length ? el("div",{class:"meas"}, ...ordered.map(m => el("div",{class:"m"},
-        el("div",{class:"mh"}, el("span",{}, label(m.campo)), el("b",{}, fmtVal(m))),
+        el("div",{class:"mh"}, el("span",{}, label(m.campo), merged && variantGroup(m) ? el("span",{class:"kv"}, "  · "+variantGroup(m)) : ""), el("b",{}, fmtVal(m))),
         (measureMeta(m) || m.note) ? el("div",{class:"mn"}, [measureMeta(m), m.note].filter(Boolean).join(" — ")) : ""))) : "");
   });
   const pos = detailIds.length ? (detailPos+1)+" / "+detailIds.length : "";
@@ -767,6 +803,13 @@ function openDetail(r){
     el("div",{class:"dhead"}, el("h2",{}, "Scheda #"+r.id), el("span",{class:"nav"}, prev, pos, next, close)),
     el("div",{class:"sent", style: c ? "--c:"+c : ""}, ...marked(r)),
     props,
+    merged ? el("div",{class:"sec"}, el("h3",{}, "Righe del dataset unite in questa voce"),
+      el("p",{class:"hint",style:"margin:0 0 6px"}, "La stessa frase e lo stesso vehicle compaiono più volte nel Sheet (es. con formulazioni diverse). Qui sono mostrati insieme; ogni riga resta modificabile."),
+      ...underlying(r).map(v => {
+        const b1 = el("button",{type:"button"},"Cambia gruppo"); b1.addEventListener("click", () => { d.close(); openTag("singola", [v.id]); });
+        const b2 = el("button",{type:"button"},"Modifica"); b2.addEventListener("click", () => { d.close(); openForm(v); });
+        return el("div",{class:"study"}, el("div",{class:"row"}, el("b",{}, "#"+v.id), groupPill(v), splitIds(v.studi).map(s => legPill("studi", s)), el("span",{class:"gsp"}), b1, b2));
+      })) : "",
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
     el("div",{class:"actions"}, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
   if (!d.open) d.showModal();
@@ -774,7 +817,7 @@ function openDetail(r){
 function step(delta){
   if (!detailIds.length) return;
   const p = detailPos + delta; if (p < 0 || p >= detailIds.length) return;
-  const r = rows.find(x => x.id === detailIds[p]); if (r) openDetail(r);
+  const r = entries.find(x => x.id === detailIds[p]); if (r) openDetail(r);
 }
 
 /* ===== TAGGING DEL GRUPPO SINTATTICO (finestra a scelta multipla) ===== */
@@ -793,7 +836,7 @@ function tagQueue(mode){
     rivedere: rows.filter(needsReview),
     senza: rows.filter(r => !r.gruppo_sintattico),
     verificare: rows.filter(r => r.gruppo_sintattico && isPending(r)),
-    elenco: visibleRows(),
+    elenco: visibleRows().flatMap(underlying),
     tutte: rows.slice()
   }[mode] || [];
   // prima i casi incerti, poi gli altri; a parità, per id
@@ -822,11 +865,12 @@ function renderTag(){
       el("div",{class:"actions"}, el("button",{class:"primary",type:"button", id:"tgClose"}, "Chiudi")));
     $("tgClose").addEventListener("click", () => d.close()); return;
   }
-  const cur = r.gruppo_sintattico || "";
+  const curs = splitIds(r.gruppo_sintattico), cur = curs.join(" + ");
   const stLabel = r.gruppo_stato ? (leg("gruppo_stato", r.gruppo_stato)?.etichetta || r.gruppo_stato) : "";
+  const twins = rows.filter(x => x.id !== r.id && dupKey(x) === dupKey(r));
   const opts = tagGroups().map(l => {
     const key = codeKey(l.valore);
-    const inp = el("input",{type:"radio", name:"tg", value:l.valore}); if (l.valore === cur) inp.checked = true;
+    const inp = el("input",{type:"checkbox", name:"tg", value:l.valore}); if (curs.includes(l.valore)) inp.checked = true;
     return el("label",{class:"opt", style:"--c:"+(isHex(l.colore) ? l.colore : "var(--muted)")},
       inp,
       el("span",{}, el("div",{class:"t"}, l.valore+" · "+(l.etichetta||"")), l.descrizione ? el("div",{class:"d"}, l.descrizione) : "", l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""),
@@ -838,13 +882,15 @@ function renderTag(){
   back.disabled = tagPos === 0;
   const form = el("form",{id:"tagForm"},
     el("div",{class:"tagbar"}, "Cosa taggare:", sel, el("span",{}, (tagPos+1)+" / "+tagQ.length)),
-    el("div",{class:"sent", style:"--c:"+(colorOf("gruppo_sintattico", cur) || "var(--accent)")}, ...marked(r)),
+    el("div",{class:"sent", style:"--c:"+(rowColor(r) || "var(--accent)")}, ...marked(r)),
     el("div",{class:"tagmeta"},
-      r.vehicle ? pill(r.vehicle, colorOf("gruppo_sintattico", cur) || "#1f5a4c", {strong:true}) : "",
+      r.vehicle ? pill(r.vehicle, rowColor(r) || "#1f5a4c", {strong:true}) : "",
       r.classe_lessicale ? "classe: "+r.classe_lessicale : "", splitIds(r.studi).map(s => legPill("studi", s)),
       cur ? el("span",{}, "tag attuale: ", el("b",{}, cur), stLabel ? " ("+stLabel+")" : "") : el("span",{}, "senza gruppo")),
-    el("div",{class:"opts", role:"radiogroup", "aria-label":"Gruppo sintattico"}, ...opts),
-    el("div",{class:"row2"}, el("label",{class:"f"}, "Password di scrittura", tok), el("div",{class:"hint", style:"align-self:end"}, el("kbd",{},"0–7"), " sceglie · ", el("kbd",{},"Invio"), " salva e avanti · ", el("kbd",{},"←"), el("kbd",{},"→"), " scorre")),
+    twins.length ? el("div",{class:"hint"}, "Stessa frase e stesso vehicle anche in " + twins.map(t => "#"+t.id+" ("+(t.gruppo_sintattico || "senza gruppo")+")").join(", ") + ". Se la costruzione è ambigua puoi scegliere più gruppi.") : "",
+    el("div",{class:"hint"}, "Scelta multipla: se la metafora rientra in più gruppi, selezionali tutti."),
+    el("div",{class:"opts", role:"group", "aria-label":"Gruppi sintattici"}, ...opts),
+    el("div",{class:"row2"}, el("label",{class:"f"}, "Password di scrittura", tok), el("div",{class:"hint", style:"align-self:end"}, el("kbd",{},"0–7"), " seleziona/deseleziona · ", el("kbd",{},"Invio"), " salva e avanti · ", el("kbd",{},"←"), el("kbd",{},"→"), " scorre")),
     el("div",{class:"msg", id:"tagMsg", role:"status"}),
     el("div",{class:"actions"}, back, skip, ok));
   d.replaceChildren(head, form);
@@ -854,14 +900,20 @@ function renderTag(){
   (form.querySelector("input[name=tg]:checked") || form.querySelector("input[name=tg]"))?.focus();
 }
 async function tagSave(r){
-  const code = document.querySelector("#dlgTag input[name=tg]:checked")?.value;
+  const order = tagGroups().map(l => l.valore);
+  const codes = [...document.querySelectorAll("#dlgTag input[name=tg]:checked")].map(i => i.value).sort((a,b) => order.indexOf(a) - order.indexOf(b));
   const msg = t => { $("tagMsg").textContent = t; };
-  if (!code){ msg("Scegli un gruppo."); return; }
-  const unchanged = r.gruppo_sintattico === code && !isPending(r);
+  if (!codes.length){ msg("Scegli almeno un gruppo."); return; }
+  const same = JSON.stringify(codes) === JSON.stringify(splitIds(r.gruppo_sintattico).slice().sort((a,b) => order.indexOf(a) - order.indexOf(b)));
+  const unchanged = same && !isPending(r);
   if (!unchanged){
-    const l = leg("gruppo_sintattico", code);
-    const rec = {id:r.id, gruppo_sintattico:code, gruppo_stato:"manuale"};
-    if (l){ if (l.pattern) rec.pattern = l.pattern; if (l.valenza) rec.valenza = l.valenza; if (code !== "G0" && l.classe_lessicale) rec.classe_lessicale = l.classe_lessicale; }
+    const ls = codes.map(c => leg("gruppo_sintattico", c)).filter(Boolean);
+    const uniq = f => [...new Set(ls.map(l => l[f]).filter(Boolean))].join("; ");
+    const rec = {id:r.id, gruppo_sintattico:codes.join("; "), gruppo_stato:"manuale"};
+    if (uniq("pattern")) rec.pattern = uniq("pattern");
+    if (uniq("valenza")) rec.valenza = uniq("valenza");
+    const cl = [...new Set(ls.filter(l => l.valore !== "G0").map(l => l.classe_lessicale).filter(Boolean))].join("; ");
+    if (cl) rec.classe_lessicale = cl;
     const token = $("tagToken").value;
     $("tgSave").disabled = true; msg("Salvataggio…");
     try{
@@ -877,7 +929,7 @@ async function tagSave(r){
   refreshAfterTag();
   tagPos++; renderTag();
 }
-function refreshAfterTag(){ buildFilterBox(); render(false); }
+function refreshAfterTag(){ buildEntries(); buildFilterBox(); render(false); }
 
 /* ===== CAMPI DA MOSTRARE ===== */
 function buildFieldsBox(){
@@ -936,7 +988,7 @@ async function save(ev){
       try{ localStorage.setItem("mdTok", token); }catch(_){}
       await load();
     }
-    $("dlgForm").close(); render(true);
+    buildEntries(); $("dlgForm").close(); render(true);
   }catch(e){ $("msg").textContent = "Errore: " + e.message; }
   finally{ $("btnSave").disabled = false; }
 }
@@ -957,6 +1009,7 @@ $("q").addEventListener("input", () => render(false));
 $("sort").addEventListener("change", () => { const s = SORTS[$("sort").value]; if (s){ [sortKey, sortDir] = s; render(false); } });
 const setView = v => { view = v; save_("mdView", v); render(false); };
 $("vRows").addEventListener("click", () => setView("rows")); $("vGroup").addEventListener("click", () => setView("group")); $("vGrid").addEventListener("click", () => setView("grid"));
+$("gMerge").addEventListener("change", e => { mergeDup = e.target.checked; save_("mdMerge", mergeDup); buildEntries(); render(true); });
 $("gRep").addEventListener("change", e => { gRep = e.target.checked; save_("mdGRep", gRep); render(false); });
 $("gSort").addEventListener("change", e => { gSort = e.target.value; save_("mdGSort", gSort); render(false); });
 $("gOpen").addEventListener("click", () => document.querySelectorAll("details.g").forEach(d => d.open = true));
@@ -971,10 +1024,10 @@ $("form").addEventListener("submit", save);
 ["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; }
-  if ($("dlgTag").open && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || ($("dlgTag").open && document.activeElement.type === "radio")){
-    if (/^[0-7]$/.test(e.key)){ const r = $("dlgTag").querySelector("input[name=tg][value=G"+e.key+"]"); if (r){ r.checked = true; r.focus(); e.preventDefault(); } return; }
-    if (e.key === "ArrowRight" && document.activeElement.type !== "radio"){ const b = $("tgSkip"); if (b){ e.preventDefault(); b.click(); } return; }
-    if (e.key === "ArrowLeft" && document.activeElement.type !== "radio"){ const b = $("tgBack"); if (b && !b.disabled){ e.preventDefault(); b.click(); } return; }
+  if ($("dlgTag").open && (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.type === "checkbox")){
+    if (/^[0-7]$/.test(e.key)){ const c = $("dlgTag").querySelector("input[name=tg][value=G"+e.key+"]"); if (c){ c.checked = !c.checked; c.focus(); e.preventDefault(); } return; }
+    if (e.key === "ArrowRight"){ const b = $("tgSkip"); if (b){ e.preventDefault(); b.click(); } return; }
+    if (e.key === "ArrowLeft"){ const b = $("tgBack"); if (b && !b.disabled){ e.preventDefault(); b.click(); } return; }
   }
   if ($("dlgDetail").open && (e.key === "ArrowRight" || e.key === "ArrowLeft")){ e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
