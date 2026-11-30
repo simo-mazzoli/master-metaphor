@@ -7,7 +7,7 @@
 <style>
   :root{
     --bg:#f7f5f0; --card:#fff; --ink:#1f2a27; --muted:#6a7571; --line:#e3dfd5;
-    --accent:#204d43; --accent-ink:#fff; --chip:#e8efec; --danger:#a33;
+    --accent:#204d43; --accent-ink:#fff; --chip:#e8efec; --danger:#a33; --tb:120px;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#141a18; --card:#1d2523; --ink:#e8eeec; --muted:#94a19c; --line:#2d3834;
@@ -15,64 +15,95 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  header{padding:28px 16px 4px;max-width:1100px;margin:0 auto}
-  h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
-  .sub{color:var(--muted);margin:4px 0 0}
-  main{max-width:1100px;margin:0 auto;padding:8px 16px 64px}
-  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px;align-items:center}
+  header.top{padding:18px 16px 0;max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:1.35rem;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.88rem}
+  #toolbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 16px 6px;border-bottom:1px solid var(--line)}
+  .tbin{max-width:1200px;margin:0 auto}
+  main{max-width:1200px;margin:0 auto;padding:12px 16px 64px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   input,select,textarea,button{font:inherit;color:inherit}
-  input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
-  #q{flex:1 1 240px}
-  select{max-width:220px}
-  button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+  input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+  #q{flex:1 1 220px}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px}
   button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   button:disabled{opacity:.5;cursor:default}
   .link,a{color:var(--accent)}
   .link{background:none;border:none;padding:0;text-decoration:underline}
-  .meta{color:var(--muted);font-size:.9rem;margin:2px 0 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;background:var(--card)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{display:inline-flex;gap:6px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:0 4px 0 10px;font-size:.82rem}
+  .chip button{border:none;background:none;padding:0 6px;color:var(--muted);font-size:1rem;line-height:1.5}
+  .meta{color:var(--muted);font-size:.88rem;margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+  .meta select{padding:3px 8px}
 
-  /* scheda compatta */
+  /* griglia */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
   .card{--c:var(--line);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;
-        padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left}
+        padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
   .card:hover{border-color:var(--c);box-shadow:0 1px 6px rgba(0,0,0,.08)}
-  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card:focus-visible,tr.r:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .card h3{margin:0;font-size:.98rem;font-weight:500;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  mark{background:color-mix(in srgb,var(--c, var(--accent)) 22%,transparent);color:inherit;border-radius:4px;padding:0 3px;font-weight:700}
+  mark{background:color-mix(in srgb,var(--c, var(--accent)) 24%,transparent);color:inherit;border-radius:4px;padding:0 2px;font-weight:700;box-shadow:inset 0 -2px 0 var(--c, var(--accent))}
   .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .pill{--c:var(--muted);display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);
+  .pill{--c:var(--muted);display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);
         background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:999px;padding:0 10px;font-size:.8rem;line-height:1.55;white-space:nowrap}
   .pill.strong{background:var(--c);color:#fff;border-color:var(--c)}
-  button.pill{cursor:help;padding-top:0;padding-bottom:0}
+  button.pill{cursor:help}
   .kv{font-size:.85rem;color:var(--muted)}
   .kv b{color:var(--ink);font-weight:600}
-  .kv .sc{opacity:.85}
   .tags{display:flex;gap:6px;flex-wrap:wrap}
   .tag{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:.78rem;font-family:ui-monospace,Consolas,monospace}
-  .empty,.err{padding:32px;text-align:center;color:var(--muted);grid-column:1/-1}
+  .empty,.err{padding:32px;text-align:center;color:var(--muted)}
   .err{color:var(--danger)}
+  /* convenzionalità */
+  .conv{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+  .conv .bar5{flex:0 0 70px;height:7px;border-radius:4px;background:var(--line);overflow:hidden}
+  .conv .bar5 i{display:block;height:100%;background:var(--accent)}
+  .conv b{color:var(--ink);font-variant-numeric:tabular-nums}
 
-  /* popover "campi" */
+  /* righe */
+  .tw{background:var(--card);border:1px solid var(--line);border-radius:12px}
+  @media (max-width:900px){.tw{overflow-x:auto}}
+  table{border-collapse:collapse;width:100%;font-size:.9rem}
+  th{position:sticky;top:var(--tb);background:var(--card);z-index:2;text-align:left;font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;
+     color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+  th:hover{color:var(--ink)}
+  th .ar{opacity:.8}
+  td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.r{cursor:pointer;border-left:4px solid var(--c, transparent)}
+  tr.r:hover td{background:color-mix(in srgb,var(--c, var(--accent)) 7%,transparent)}
+  td.num{font-variant-numeric:tabular-nums;color:var(--muted);width:1%}
+  .tw .pill{white-space:normal;border-radius:10px}
+  .tw .conv{flex-wrap:wrap}.tw .conv .bar5{flex-basis:48px}
+  td.sent{min-width:340px;max-width:620px}
+  tr.r td:first-child{box-shadow:inset 4px 0 0 var(--c, transparent)}
+
+  /* popover */
   .pop{position:relative}
-  .pop > div{position:absolute;z-index:5;top:calc(100% + 6px);left:0;background:var(--card);border:1px solid var(--line);border-radius:10px;
-             padding:12px 14px;width:min(320px,86vw);max-height:60vh;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.18)}
-  .pop h4{margin:8px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pop > .pbox{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:var(--card);border:1px solid var(--line);border-radius:10px;
+             padding:12px 14px;width:min(330px,88vw);max-height:65vh;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .pop h4{margin:8px 0 4px;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
   .pop h4:first-child{margin-top:0}
-  .pop label{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--ink);padding:2px 0}
+  .pop label.ck{display:flex;gap:8px;align-items:center;font-size:.92rem;padding:2px 0}
+  .pop select{width:100%;max-width:none;margin:2px 0 6px}
 
   /* dialog */
-  dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:92vh;padding:20px;overflow:auto}
+  dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(700px,calc(100vw - 24px));max-height:92vh;padding:20px;overflow:auto}
   dialog::backdrop{background:rgba(0,0,0,.45)}
-  dialog h2{margin:0 0 4px;font-size:1.15rem}
-  .dhead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+  dialog h2{margin:0;font-size:1.1rem}
+  .dhead{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .nav{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.85rem}
   .xbtn{border:none;background:none;font-size:1.4rem;line-height:1;padding:0 4px;color:var(--muted)}
-  .sent{font-size:1.05rem;line-height:1.55;margin:8px 0 12px}
+  .sent{font-size:1.05rem;line-height:1.6;margin:10px 0 12px}
   .sec{margin-top:16px}
   .sec h3{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-  .props{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:.92rem}
+  .props{display:grid;grid-template-columns:160px 1fr;gap:4px 12px;font-size:.92rem;margin:0}
   .props dt{color:var(--muted)} .props dd{margin:0;word-break:break-word}
   .study{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
-  .study .cit{font-size:.9rem}
+  .study .cit{font-size:.9rem;margin-top:4px}
   .study .task{font-size:.85rem;color:var(--muted);margin-top:4px}
   .meas{margin-top:8px;display:grid;gap:6px}
   .m{border-top:1px solid var(--line);padding-top:6px}
@@ -93,48 +124,50 @@
   details.more summary{cursor:pointer;color:var(--muted)}
   details.more .inner{display:grid;gap:10px;margin-top:10px}
   .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
-  .demo{background:var(--chip);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:12px 0}
+  .demo{background:var(--chip);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:0 0 10px}
   .msg{font-size:.9rem;min-height:1.2em}
   .hint{font-size:.82rem;color:var(--muted)}
-  @media (max-width:520px){.row2{grid-template-columns:1fr}.props{grid-template-columns:1fr}.props dt{margin-top:6px}}
+  @media (max-width:560px){.row2{grid-template-columns:1fr}.props{grid-template-columns:1fr}.props dt{margin-top:6px}td.sent{min-width:240px}}
 </style>
 </head>
 <body>
-<header>
+<header class="top">
   <h1>Master Dataset · Metafore</h1>
-  <p class="sub">Cerca, filtra e apri la scheda di ogni metafora. I colori indicano il gruppo sintattico: <button class="link" id="btnLegend2" type="button">apri la legenda</button>.</p>
+  <span class="sub">I colori indicano il gruppo sintattico · <button class="link" id="btnLegend2" type="button">legenda</button></span>
 </header>
 
-<main>
-  <div id="demoBanner" class="demo" hidden>Modalità demo: <code>API_URL</code> non è impostato, vedi dati di esempio e le modifiche non vengono salvate.</div>
-
+<div id="toolbar"><div class="tbin">
   <div class="bar">
-    <input id="q" type="search" placeholder="Cerca in metafora, vehicle, note…" aria-label="Cerca">
-    <div class="pop" id="fieldsPop">
-      <button id="btnFields" type="button" aria-expanded="false">Campi ▾</button>
-      <div id="fieldsBox" hidden></div>
-    </div>
+    <input id="q" type="search" placeholder="Cerca (premi / )" aria-label="Cerca">
+    <div class="pop" id="filtersPop"><button id="btnFilters" type="button" aria-expanded="false">Filtri ▾</button><div class="pbox" id="filtersBox" hidden></div></div>
+    <div class="pop" id="fieldsPop"><button id="btnFields" type="button" aria-expanded="false">Campi ▾</button><div class="pbox" id="fieldsBox" hidden></div></div>
+    <span class="seg" role="group" aria-label="Vista"><button id="vRows" type="button" aria-pressed="true">☰ Righe</button><button id="vGrid" type="button" aria-pressed="false">▦ Griglia</button></span>
     <button id="btnLegend" type="button">Legenda</button>
     <button id="btnAdd" class="primary" type="button">+ Nuova</button>
     <button id="btnReload" type="button" title="Ricarica dal Sheet" aria-label="Ricarica">↻</button>
   </div>
-  <div class="bar" id="filters"></div>
+  <div class="chips" id="chips"></div>
   <div class="meta">
     <span id="count"></span>
     <span>
-      <label style="display:inline-flex;gap:6px;align-items:center">Ordina
+      <label>Ordina
         <select id="sort">
           <option value="idDesc">più recenti</option>
           <option value="idAsc">più vecchie</option>
           <option value="convAsc">convenzionalità ↑</option>
           <option value="convDesc">convenzionalità ↓</option>
           <option value="vehicle">vehicle A→Z</option>
+          <option value="custom" hidden>colonna</option>
         </select>
       </label>
       · <button id="btnCsv" class="link" type="button">esporta CSV</button>
     </span>
   </div>
-  <div id="list" class="grid"></div>
+</div></div>
+
+<main>
+  <div id="demoBanner" class="demo" hidden>Modalità demo: <code>API_URL</code> non è impostato, vedi dati di esempio e le modifiche non vengono salvate.</div>
+  <div id="list"></div>
 </main>
 
 <dialog id="dlgDetail"></dialog>
@@ -156,10 +189,7 @@
       <button type="submit" class="primary" id="btnSave">Salva</button>
     </div>
   </form>
-  <datalist id="dlSrc"></datalist>
-  <datalist id="dlTgt"></datalist>
-  <datalist id="dlGrp"></datalist>
-  <datalist id="dlStudi"></datalist>
+  <datalist id="dlSrc"></datalist><datalist id="dlTgt"></datalist><datalist id="dlGrp"></datalist><datalist id="dlStudi"></datalist>
 </dialog>
 
 <script>
@@ -169,9 +199,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyCYos00ckwFb2cDXTTzMfM
 /* Campi del form (solo proprietà della metafora; le misure stanno nel foglio dati_studio). */
 const MAIN = [
   {k:"metafora", label:"Metafora (frase) *", type:"textarea", required:true},
-  [{k:"tenor", label:"Tenor"}, {k:"vehicle", label:"Vehicle (espressione metaforica)"}],
+  [{k:"vehicle", label:"Vehicle (forma base, es. infinito)"}, {k:"forma_nel_testo", label:"Forma nella frase (da evidenziare)"}],
+  [{k:"tenor", label:"Tenor"}, {k:"lingua", label:"Lingua", def:"it"}],
   [{k:"dominio_sorgente", label:"Dominio sorgente", list:"dlSrc"}, {k:"dominio_target", label:"Dominio target", list:"dlTgt"}],
-  [{k:"lingua", label:"Lingua", def:"it"}, {k:"tag_usas", label:"Tag USAS (separati da ;)"}],
+  {k:"tag_usas", label:"Tag USAS (separati da ;)"},
   {k:"fonte", label:"Fonte (corpus, testo…)"},
   {k:"note", label:"Note", type:"textarea"}
 ];
@@ -182,34 +213,30 @@ const MORE = [
 ];
 const FLAT = [...MAIN, ...MORE].flat();
 
-/* Etichette dei campi. */
 const LABELS = {
-  metafora:"Metafora", tenor:"Tenor", vehicle:"Vehicle", dominio_sorgente:"Dominio sorgente", dominio_target:"Dominio target",
-  lingua:"Lingua", fonte:"Fonte", tag_usas:"Tag USAS", note:"Note", data_inserimento:"Inserita il",
-  gruppo_sintattico:"Gruppo sintattico", pattern:"Pattern", valenza:"Valenza", classe_lessicale:"Classe lessicale", studi:"Studi",
-  convenzionalita:"Convenzionalità", adeguatezza_contesto:"Adeguatezza del contesto", entropia:"Entropia",
-  consenso_max:"Consenso massimo", n_interpretazioni:"N. interpretazioni", prompt:"Prompt", questionario:"Questionario", id_originale:"ID originale"
+  metafora:"Metafora", tenor:"Tenor", vehicle:"Vehicle", forma_nel_testo:"Forma nella frase", dominio_sorgente:"Dominio sorgente", dominio_target:"Dominio target",
+  lingua:"Lingua", fonte:"Fonte", tag_usas:"Tag USAS", note:"Note", data_inserimento:"Inserita il", id:"#",
+  gruppo_sintattico:"Gruppo", pattern:"Pattern", valenza:"Valenza", classe_lessicale:"Classe lessicale", studi:"Studi",
+  convenzionalita:"Convenzionalità", adeguatezza_contesto:"Adeguatezza contesto", entropia:"Entropia",
+  consenso_max:"Consenso max", n_interpretazioni:"N. interpretazioni", prompt:"Prompt", questionario:"Questionario", id_originale:"ID originale"
 };
 const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi"};
 const label = k => LABELS[k] || k.replace(/_/g," ");
 
-/* Campi mostrabili sulle schede (scelti dall'utente). "d" = misura/dato di uno studio (dal foglio dati_studio). */
 const BASE_FIELDS = ["vehicle","gruppo_sintattico","pattern","valenza","classe_lessicale","tenor","dominio_sorgente","dominio_target","tag_usas","studi","lingua","fonte","note"];
-const DEFAULT_SHOWN = ["vehicle","gruppo_sintattico","studi"];
+const DEFAULT_SHOWN = ["vehicle","gruppo_sintattico","convenzionalita","studi"];
 
-/* Filtri a tendina (compaiono solo se ci sono valori). */
 const FILTERS = [
-  {k:"gruppo_sintattico", label:"Tutti i gruppi sintattici"},
-  {k:"valenza", label:"Tutte le valenze"},
-  {k:"classe_lessicale", label:"Tutte le classi lessicali"},
-  {k:"studi", label:"Tutti gli studi", multi:true},
-  {k:"fonte", label:"Tutte le fonti", short:true},
-  {k:"lingua", label:"Tutte le lingue"},
-  {k:"dominio_sorgente", label:"Tutti i domini sorgente"},
-  {k:"dominio_target", label:"Tutti i domini target"}
+  {k:"gruppo_sintattico", label:"Gruppo sintattico"},
+  {k:"valenza", label:"Valenza"},
+  {k:"classe_lessicale", label:"Classe lessicale"},
+  {k:"studi", label:"Studio", multi:true},
+  {k:"fonte", label:"Fonte", short:true},
+  {k:"lingua", label:"Lingua"},
+  {k:"dominio_sorgente", label:"Dominio sorgente"},
+  {k:"dominio_target", label:"Dominio target"}
 ];
 
-/* Dati di esempio (demo) e legenda di riserva se l'API non la fornisce. */
 const FALLBACK_LEGEND = [
   {campo:"gruppo_sintattico",valore:"G1",etichetta:"N₁ di N₂",colore:"#1b9e77",descrizione:"Sintagma nominale con complemento di specificazione. Il vehicle è il nome-testa (N₁).",esempio:"Gli agricoltori si trovano in una giungla di burocrazia."},
   {campo:"gruppo_sintattico",valore:"G2",etichetta:"N ~ Agg · vehicle nominale",colore:"#d95f02",descrizione:"Nome + aggettivo. Il nome è usato metaforicamente (vehicle) e l'aggettivo lo specifica.",esempio:"mettere in piedi questo elefante burocratico"},
@@ -221,14 +248,15 @@ const FALLBACK_LEGEND = [
 ];
 const DEMO = {
   metafore:[
-    {id:"1",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",gruppo_sintattico:"G4",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",studi:"clicit2025",data_inserimento:"2026-11-30"},
-    {id:"2",metafora:"Il Governo intende disboscare la giungla normativa.",vehicle:"disboscare la giungla",gruppo_sintattico:"G7",pattern:"V ~ N",valenza:"transitivo",classe_lessicale:"V + N",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
+    {id:"1",metafora:"Alle opposizioni brucia il fatto che questo Governo sia riuscito ad aumentare i propri consensi.",vehicle:"bruciare",forma_nel_testo:"brucia",gruppo_sintattico:"G5",pattern:"V ~ N",valenza:"intransitivo",classe_lessicale:"V",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"2",metafora:"Si chieda se la sua maggioranza è in quell'alveo o distilla una maleodorante cultura anti-Occidente.",vehicle:"maleodorante",forma_nel_testo:"maleodorante",gruppo_sintattico:"G3",pattern:"N ~ Agg",valenza:"nessuno",classe_lessicale:"Agg",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"3",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",forma_nel_testo:"perla",gruppo_sintattico:"G4",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
   ],
   studi:[{id_studio:"clicit2025",paper:"Mazzoli, Suozzi & Lebani (2025). Language Models and the Magic of Metaphor. CLiC-it 2025, pp. 710–721.",paper_url:"https://aclanthology.org/2025.clicit-1.68",anno:"2025",task:"Questionario di interpretazione con giudizi su scala 1–5.",n_partecipanti:"121",note:""}],
   dati_studio:[
-    {id_metafora:"1",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:"Media dei giudizi dei partecipanti; valori alti = più convenzionale."},
-    {id_metafora:"1",id_studio:"clicit2025",campo:"prompt",valore:"Si intende che Venezia _____ come una perla",scala:"",n_partecipanti:"",note:"Frase da completare nel questionario."},
-    {id_metafora:"2",id_studio:"clicit2025",campo:"convenzionalita",valore:"2.69",scala:"Likert 1–5",n_partecipanti:"",note:"N non verificato."}
+    {id_metafora:"1",id_studio:"clicit2025",campo:"convenzionalita",valore:"4.857",scala:"Likert 1–5",n_partecipanti:"14",note:"Media dei giudizi; valori alti = più convenzionale."},
+    {id_metafora:"2",id_studio:"clicit2025",campo:"convenzionalita",valore:"2.77",scala:"Likert 1–5",n_partecipanti:"",note:"N non verificato."},
+    {id_metafora:"3",id_studio:"clicit2025",campo:"convenzionalita",valore:"3.92",scala:"Likert 1–5",n_partecipanti:"13",note:""}
   ],
   legenda:FALLBACK_LEGEND.concat([{campo:"studi",valore:"clicit2025",etichetta:"CLiC-it 2025",colore:"#204d43",descrizione:"Mazzoli, Suozzi & Lebani (2025).",esempio:""}])
 };
@@ -236,8 +264,14 @@ const DEMO = {
 /* ===== STATO ===== */
 const $ = id => document.getElementById(id);
 let rows = [], studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
-let shown = loadShown();
-let editingId = null;
+let shown = store("mdShown2", DEFAULT_SHOWN);
+let view = store("mdView", "rows");
+let filt = {};            // {campo: valore}
+let sortKey = "id", sortDir = -1;
+let editingId = null, detailIds = [], detailPos = 0;
+
+function store(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); if (v !== null && v !== undefined) return v; }catch(_){} return def; }
+function save_(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }
 
 /* ===== UTILITÀ ===== */
 function el(tag, attrs, ...kids){
@@ -252,14 +286,12 @@ const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/
 const num = s => { const n = parseFloat(String(s ?? "").replace(",", ".")); return isNaN(n) ? null : n; };
 const safeUrl = u => /^https?:\/\//i.test(String(u||"").trim()) ? String(u).trim() : null;
 const splitIds = s => String(s||"").split(";").map(x => x.trim()).filter(Boolean);
-function loadShown(){ try{ const v = JSON.parse(localStorage.getItem("mdShown")); if (Array.isArray(v)) return v; }catch(_){} return DEFAULT_SHOWN.slice(); }
-function saveShown(){ try{ localStorage.setItem("mdShown", JSON.stringify(shown)); }catch(_){} }
 const leg = (campo, valore) => (LEG[campo] || {})[valore] || null;
 const colorOf = (campo, valore) => { const l = leg(campo, valore); return l && /^#[0-9a-f]{3,8}$/i.test(l.colore||"") ? l.colore : null; };
 const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichetta ? (campo === "gruppo_sintattico" ? v+" · "+l.etichetta : l.etichetta) : v; };
+const rowColor = r => colorOf("gruppo_sintattico", r.gruppo_sintattico);
 
 function objects(t){ return (t.rows||[]).map(r => { const o = {}; t.headers.forEach((h,i) => o[h] = r[i] ?? ""); return o; }); }
-
 function ingest(tables){
   rows = objects(tables.metafore || {headers:[],rows:[]});
   studi = {}; objects(tables.studi || {headers:[],rows:[]}).forEach(s => studi[s.id_studio] = s);
@@ -271,45 +303,90 @@ function ingest(tables){
   LEGLIST.forEach(l => { (LEG[l.campo] ||= {})[l.valore] = l; });
 }
 
-/* ===== CARICAMENTO ===== */
 async function load(){
   $("list").replaceChildren(el("div",{class:"empty"},"Caricamento…"));
   $("demoBanner").hidden = !!API_URL;
   if (!API_URL){
-    const t = {}; for (const [k,v] of Object.entries(DEMO)) t[k] = {headers: Object.keys(v[0]), rows: v.map(o => Object.keys(v[0]).map(h => o[h] ?? ""))};
+    const t = {}; for (const [k,v] of Object.entries(DEMO)){ const hs = [...new Set(v.flatMap(o => Object.keys(o)))]; t[k] = {headers:hs, rows:v.map(o => hs.map(h => o[h] ?? ""))}; }
     ingest(t); return render(true);
   }
   try{
     const r = await fetch(API_URL);
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || "Errore API");
-    // nuovo formato (4 fogli) oppure vecchio (solo metafore)
-    ingest(j.tables ? j.tables : {metafore:{headers:j.headers||Object.keys((j.rows||[{}])[0]||{}), rows:(j.rows||[]).map(o => (j.headers||Object.keys(j.rows[0]||{})).map(h => o[h] ?? ""))}});
+    if (j.tables) ingest(j.tables);
+    else { const hs = j.headers || Object.keys((j.rows||[{}])[0]||{}); ingest({metafore:{headers:hs, rows:(j.rows||[]).map(o => hs.map(h => o[h] ?? ""))}}); }
     render(true);
   }catch(e){
     $("list").replaceChildren(el("div",{class:"err"},"Impossibile caricare il dataset: "+e.message));
   }
 }
 
+/* ===== EVIDENZIAZIONE DEL VEHICLE NELLA FRASE ===== */
+function normMap(s){
+  let out = "", idx = [];
+  for (let i = 0; i < s.length; i++){
+    for (const ch of s[i].normalize("NFD")){ if (/[̀-ͯ]/.test(ch)) continue; out += ch.toLowerCase(); idx.push(i); }
+  }
+  return {out, idx};
+}
+function rangesFor(sentence, parts){
+  const S = normMap(sentence), rs = [];
+  for (const part of parts){
+    const p = normMap(part).out.trim(); if (!p) continue;
+    const k = S.out.indexOf(p);
+    if (k >= 0){ rs.push([S.idx[k], S.idx[k+p.length-1]+1]); continue; }
+    // ripiego: cerca nella frase le parole che iniziano come le parole del vehicle (infinito → forma flessa)
+    for (const w of p.split(/\s+/)){
+      if (w.length < 4) continue;
+      const stem = w.length <= 5 ? w.slice(0, -1) : w.slice(0, Math.max(4, w.length - 3));
+      const re = /[a-z0-9]+/g; let m;
+      while ((m = re.exec(S.out))){ if (m[0].startsWith(stem)) rs.push([S.idx[m.index], S.idx[m.index+m[0].length-1]+1]); }
+    }
+  }
+  rs.sort((a,b) => a[0]-b[0]);
+  const merged = [];
+  for (const r of rs){ const l = merged[merged.length-1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else merged.push(r.slice()); }
+  return merged;
+}
+function marked(r){
+  const t = String(r.metafora||"");
+  const parts = r.forma_nel_testo ? splitIds(r.forma_nel_testo) : (r.vehicle ? [r.vehicle] : []);
+  const rs = rangesFor(t, parts), c = rowColor(r), out = []; let pos = 0;
+  for (const [a,b] of rs){ if (a > pos) out.push(t.slice(pos,a)); out.push(el("mark",{style: c ? "--c:"+c : ""}, t.slice(a,b))); pos = b; }
+  if (pos < t.length) out.push(t.slice(pos));
+  return out;
+}
+
 /* ===== MISURE DI STUDIO ===== */
 const recsFor = (r, campo) => (byMeta[r.id] || []).filter(d => d.campo === campo);
+const isCount = d => /conteggio/i.test(d.scala||"");
 function fmtVal(d){
   const n = num(d.valore);
   if (n === null || !/^[\d.,\-\s]+$/.test(String(d.valore))) return String(d.valore ?? "");
-  return /conteggio/i.test(d.scala||"") ? String(Math.round(n)) : String(Math.round(n*100)/100);
+  return isCount(d) ? String(Math.round(n)) : String(Math.round(n*100)/100);
 }
 function measureMeta(d){
-  const parts = [];
-  if (d.scala && !/conteggio/i.test(d.scala)) parts.push(d.scala);
-  if (d.scala && !/conteggio/i.test(d.scala)) parts.push(d.n_partecipanti ? "N = "+d.n_partecipanti : "N n.d.");
-  return parts.join(" · ");
+  if (!d.scala || isCount(d)) return "";
+  return d.scala + " · " + (d.n_partecipanti ? "N = "+d.n_partecipanti : "N n.d.");
 }
-const convOf = r => { const d = recsFor(r,"convenzionalita")[0]; return d ? num(d.valore) : null; };
+function measureNum(r, key){
+  if (key === "id") return Number(r.id) || 0;
+  const d = recsFor(r, key)[0]; return d ? num(d.valore) : null;
+}
+function convView(r, withN=true){
+  const d = recsFor(r, "convenzionalita")[0];
+  if (!d) return el("span",{class:"kv"},"–");
+  const v = num(d.valore); const m = /(\d+)\s*[–-]\s*(\d+)/.exec(d.scala||""); const lo = m ? +m[1] : 1, hi = m ? +m[2] : 5;
+  const pct = v === null ? 0 : Math.max(0, Math.min(100, (v-lo)/(hi-lo)*100));
+  return el("span",{class:"conv", title:[label("convenzionalita"), measureMeta(d), d.note].filter(Boolean).join(" — ")},
+    el("span",{class:"bar5"}, el("i",{style:"width:"+pct+"%"})),
+    el("span",{}, el("b",{}, fmtVal(d)), withN ? " /"+hi+" · "+(d.n_partecipanti ? "N="+d.n_partecipanti : "N n.d.") : ""));
+}
 
 /* ===== PILLOLE E LEGENDA ===== */
 function pill(text, color, opts={}){
-  const tip = opts.tip || "";
-  const attrs = {class:"pill"+(opts.strong?" strong":""), style: color ? "--c:"+color : "", ...(tip?{title:tip}:{})};
+  const attrs = {class:"pill"+(opts.strong?" strong":""), style: color ? "--c:"+color : "", ...(opts.tip?{title:opts.tip}:{})};
   if (opts.legend){
     attrs.type = "button";
     const b = el("button", attrs, text);
@@ -320,129 +397,154 @@ function pill(text, color, opts={}){
 }
 function legPill(campo, valore){
   if (!valore) return null;
-  const l = leg(campo, valore);
-  const c = colorOf(campo, valore);
+  const l = leg(campo, valore), c = colorOf(campo, valore);
   const text = campo === "gruppo_sintattico" ? valore + (l ? " · " + l.etichetta : "") : (l && l.etichetta ? l.etichetta : valore);
   return pill(text, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
 }
-
 function openLegend(focusCampo, focusValore){
-  const d = $("dlgLegend");
+  const d = $("dlgLegend"); let target = null;
   const camps = [...new Set(LEGLIST.map(l => l.campo))];
-  let target = null;
-  const body = camps.map(c => el("div",{class:"legsec"},
-    el("h3",{}, GROUP_TITLES[c] || label(c)),
+  const body = camps.map(c => el("div",{class:"legsec"}, el("h3",{}, GROUP_TITLES[c] || label(c)),
     ...LEGLIST.filter(l => l.campo === c).map(l => {
       const hl = c === focusCampo && l.valore === focusValore;
       const n = el("div",{class:"leg"+(hl?" hl":""), style:"--c:"+(/^#[0-9a-f]{3,8}$/i.test(l.colore||"")?l.colore:"var(--muted)")},
         el("span",{class:"sw"}),
         el("div",{}, el("div",{class:"t"}, c === "gruppo_sintattico" ? l.valore+" · "+l.etichetta : (l.etichetta || l.valore)),
-          l.descrizione ? el("div",{class:"d"}, l.descrizione) : "",
-          l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""));
-      if (hl) target = n;
-      return n;
+          l.descrizione ? el("div",{class:"d"}, l.descrizione) : "", l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""));
+      if (hl) target = n; return n;
     })));
-  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×");
-  close.addEventListener("click", () => d.close());
-  d.replaceChildren(el("div",{class:"dhead"}, el("h2",{},"Legenda"), close),
-    el("p",{class:"hint"},"I colori e i testi si modificano nel foglio «legenda» del Sheet."), ...body);
+  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×"); close.addEventListener("click", () => d.close());
+  d.replaceChildren(el("div",{class:"dhead"}, el("h2",{},"Legenda"), close), el("p",{class:"hint"},"Colori e testi si modificano nel foglio «legenda» del Sheet."), ...body);
   if (!d.open) d.showModal();
   if (target) target.scrollIntoView({block:"center"});
 }
 
-/* ===== FILTRI / ORDINE ===== */
+/* ===== FILTRI ===== */
 function valuesFor(f){
   const set = new Set();
   rows.forEach(r => (f.multi ? splitIds(r[f.k]) : [(r[f.k]||"").trim()]).forEach(v => v && set.add(v)));
   return [...set].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
 }
-function buildFilters(){
-  const box = $("filters");
-  const prev = {}; box.querySelectorAll("select").forEach(s => prev[s.dataset.k] = s.value);
-  box.replaceChildren();
+function buildFilterBox(){
+  const box = $("filtersBox"); box.replaceChildren();
   FILTERS.forEach(f => {
     const vals = valuesFor(f); if (!vals.length) return;
-    const sel = el("select",{"aria-label":f.label,"data-k":f.k}, el("option",{value:""},f.label),
-      ...vals.map(v => { const t = optLabel(f.k, v); return el("option",{value:v}, f.short && t.length > 38 ? t.slice(0,36)+"…" : t); }));
-    if (vals.includes(prev[f.k])) sel.value = prev[f.k];
-    sel.addEventListener("change", () => render(false));
-    box.append(sel);
+    const sel = el("select",{"aria-label":f.label},
+      el("option",{value:""}, "Tutti"),
+      ...vals.map(v => { const t = optLabel(f.k, v); return el("option",{value:v}, f.short && t.length > 40 ? t.slice(0,38)+"…" : t); }));
+    sel.value = filt[f.k] || "";
+    sel.addEventListener("change", () => { if (sel.value) filt[f.k] = sel.value; else delete filt[f.k]; render(false); });
+    box.append(el("h4",{}, f.label), sel);
   });
+  const reset = el("button",{class:"link",type:"button"},"azzera filtri"); reset.addEventListener("click", () => { filt = {}; render(true); });
+  box.append(el("div",{class:"hint",style:"margin-top:6px"}, reset));
   const mk = key => [...new Set(rows.map(r => (r[key]||"").trim()).filter(Boolean))].map(v => el("option",{value:v}));
   $("dlSrc").replaceChildren(...mk("dominio_sorgente")); $("dlTgt").replaceChildren(...mk("dominio_target"));
   $("dlGrp").replaceChildren(...Object.keys(LEG.gruppo_sintattico||{}).map(v => el("option",{value:v}, optLabel("gruppo_sintattico",v))));
   $("dlStudi").replaceChildren(...Object.keys(studi).map(v => el("option",{value:v})));
 }
-const SEARCH_KEYS = () => ["metafora","vehicle","tenor","note","tag_usas","dominio_sorgente","dominio_target","pattern","fonte"];
+function buildChips(){
+  const n = Object.keys(filt).length;
+  $("btnFilters").textContent = "Filtri" + (n ? " ("+n+")" : "") + " ▾";
+  $("chips").replaceChildren(...Object.entries(filt).map(([k,v]) => {
+    const x = el("button",{type:"button","aria-label":"Rimuovi filtro"},"×"); x.addEventListener("click", () => { delete filt[k]; render(true); });
+    const f = FILTERS.find(f => f.k === k);
+    return el("span",{class:"chip", style: colorOf(k, v) ? "border-color:"+colorOf(k, v) : ""}, (f ? f.label : label(k))+": "+optLabel(k, v), x);
+  }));
+}
+
+/* ===== ORDINAMENTO E SELEZIONE ===== */
+const SORTS = {idDesc:["id",-1], idAsc:["id",1], convAsc:["convenzionalita",1], convDesc:["convenzionalita",-1], vehicle:["vehicle",1]};
+function syncSortSelect(){
+  const hit = Object.entries(SORTS).find(([,v]) => v[0] === sortKey && v[1] === sortDir);
+  $("sort").value = hit ? hit[0] : "custom";
+}
+function sortVal(r, k){ return (k === "id" || measureKeys.includes(k)) ? measureNum(r, k) : (r[k] || "").toLowerCase(); }
 function visibleRows(){
   const q = norm($("q").value);
-  const active = [...$("filters").querySelectorAll("select")].filter(s => s.value);
-  const out = rows.filter(r => active.every(s => {
-    const f = FILTERS.find(x => x.k === s.dataset.k);
-    return f.multi ? splitIds(r[f.k]).includes(s.value) : r[f.k] === s.value;
-  }) && (!q || norm(SEARCH_KEYS().map(k => r[k]).join(" ")).includes(q)));
-  const id = r => Number(r.id) || 0;
-  out.sort({
-    idDesc: (a,b) => id(b)-id(a), idAsc: (a,b) => id(a)-id(b),
-    convAsc: (a,b) => (convOf(a) ?? 99)-(convOf(b) ?? 99), convDesc: (a,b) => (convOf(b) ?? -1)-(convOf(a) ?? -1),
-    vehicle: (a,b) => (a.vehicle||"").localeCompare(b.vehicle||"")
-  }[$("sort").value]);
+  const keys = ["metafora","vehicle","forma_nel_testo","tenor","note","tag_usas","dominio_sorgente","dominio_target","pattern","fonte"];
+  const out = rows.filter(r => Object.entries(filt).every(([k,v]) => { const f = FILTERS.find(x => x.k === k); return f && f.multi ? splitIds(r[k]).includes(v) : r[k] === v; })
+    && (!q || norm(keys.map(k => r[k]).join(" ")).includes(q)));
+  out.sort((a,b) => {
+    const x = sortVal(a, sortKey), y = sortVal(b, sortKey);
+    if (x === null || x === "") return (y === null || y === "") ? 0 : 1;
+    if (y === null || y === "") return -1;
+    return (typeof x === "number" ? x - y : x.localeCompare(y, undefined, {numeric:true})) * sortDir;
+  });
   return out;
 }
 function render(refresh){
-  if (refresh){ buildFilters(); buildFieldsBox(); }
-  const out = visibleRows();
+  if (refresh){ buildFilterBox(); buildFieldsBox(); }
+  buildChips(); syncSortSelect();
+  $("vRows").setAttribute("aria-pressed", String(view === "rows")); $("vGrid").setAttribute("aria-pressed", String(view === "grid"));
+  const out = visibleRows(); detailIds = out.map(r => r.id);
   $("count").textContent = out.length + " di " + rows.length + " metafore";
-  $("list").replaceChildren(...(out.length ? out.map(card) : [el("div",{class:"empty"},"Nessuna metafora trovata.")]));
+  if (!out.length){ $("list").replaceChildren(el("div",{class:"empty"},"Nessuna metafora trovata.")); return; }
+  $("list").replaceChildren(view === "grid" ? el("div",{class:"grid"}, ...out.map(card)) : tableView(out));
 }
 
-/* ===== SCHEDA COMPATTA ===== */
-function highlight(text, term, color){
-  const t = String(text||""), v = String(term||"").trim();
-  if (!v) return [t];
-  const i = norm(t).indexOf(norm(v));
-  if (i < 0 || norm(t).length !== t.length) return [t];
-  return [t.slice(0,i), el("mark",{style: color ? "--c:"+color : ""}, t.slice(i, i+v.length)), t.slice(i+v.length)];
-}
-function fieldView(k, r){
-  if (k === "vehicle") return r.vehicle ? pill(r.vehicle, colorOf("gruppo_sintattico", r.gruppo_sintattico) || "var(--accent)", {strong:true}) : null;
+/* ===== VISTA A RIGHE ===== */
+function cellView(k, r){
+  if (k === "vehicle") return r.vehicle ? pill(r.vehicle, rowColor(r) || "var(--accent)", {strong:true}) : null;
   if (k === "gruppo_sintattico" || k === "valenza") return legPill(k, r[k]);
   if (k === "studi") return splitIds(r.studi).length ? el("span",{class:"row"}, ...splitIds(r.studi).map(s => legPill("studi", s) || pill(s, null, {}))) : null;
-  if (k === "tag_usas"){ const t = splitIds(r.tag_usas); return t.length ? el("span",{class:"tags"}, ...t.map(x => el("span",{class:"tag"},x))) : null; }
+  if (k === "tag_usas") return splitIds(r.tag_usas).length ? el("span",{class:"tags"}, ...splitIds(r.tag_usas).map(x => el("span",{class:"tag"},x))) : null;
+  if (k === "convenzionalita") return convView(r);
+  if (measureKeys.includes(k)){ const ds = recsFor(r, k); return ds.length ? ds.map(d => fmtVal(d)).join(" · ") : null; }
+  if (k === "pattern" || k === "classe_lessicale") return r[k] ? pill(r[k], null, {}) : null;
+  return r[k] || null;
+}
+function tableView(out){
+  const cols = ["metafora", ...shown];
+  const head = el("tr",{}, el("th",{"data-k":"id"}, "#", arrow("id")), ...cols.map(k => el("th",{"data-k":k, title:"Ordina per "+label(k)}, label(k), arrow(k))));
+  head.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k === "metafora" ? "metafora" : th.dataset.k;
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (measureKeys.includes(k) ? -1 : 1); }
+    render(false);
+  }));
+  const body = out.map(r => {
+    const tr = el("tr",{class:"r", tabindex:"0", style: rowColor(r) ? "--c:"+rowColor(r) : ""},
+      el("td",{class:"num"}, r.id),
+      ...cols.map(k => k === "metafora" ? el("td",{class:"sent"}, ...marked(r)) : el("td",{}, cellView(k, r))));
+    tr.addEventListener("click", () => openDetail(r));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); openDetail(r); } });
+    return tr;
+  });
+  return el("div",{class:"tw"}, el("table",{}, el("thead",{}, head), el("tbody",{}, ...body)));
+}
+function arrow(k){ return el("span",{class:"ar"}, sortKey === k ? (sortDir === 1 ? " ▲" : " ▼") : ""); }
+
+/* ===== VISTA A GRIGLIA ===== */
+function fieldView(k, r){
+  if (k === "convenzionalita") return convView(r);
+  if (["vehicle","gruppo_sintattico","valenza","studi","tag_usas","pattern","classe_lessicale"].includes(k)) return cellView(k, r);
   if (measureKeys.includes(k)){
     const ds = recsFor(r, k); if (!ds.length) return null;
-    return el("div",{class:"kv"}, el("b",{}, label(k)+": "), ds.map((d,i) => [i?" · ":"", fmtVal(d), " ", el("span",{class:"sc", title:d.note||""}, measureMeta(d) ? "("+measureMeta(d)+")" : "")]));
+    return el("div",{class:"kv"}, el("b",{}, label(k)+": "), ds.map((d,i) => [i?" · ":"", fmtVal(d), " ", el("span",{title:d.note||""}, measureMeta(d) ? "("+measureMeta(d)+")" : "")]));
   }
-  if (!r[k]) return null;
-  if (k === "pattern" || k === "classe_lessicale") return pill(r[k], null, {});
-  return el("div",{class:"kv"}, el("b",{}, label(k)+": "), r[k]);
+  return r[k] ? el("div",{class:"kv"}, el("b",{}, label(k)+": "), r[k]) : null;
 }
 function card(r){
-  const c = colorOf("gruppo_sintattico", r.gruppo_sintattico);
-  const pills = [], lines = [];
+  const c = rowColor(r), pills = [], lines = [];
   shown.forEach(k => { const v = fieldView(k, r); if (!v) return; (v.classList && (v.classList.contains("pill") || v.classList.contains("row") || v.classList.contains("tags")) ? pills : lines).push(v); });
-  const n = el("article",{class:"card", tabindex:"0", role:"button", "aria-label":"Apri scheda: "+(r.vehicle||r.metafora), style: c ? "--c:"+c : ""},
-    el("h3",{}, ...highlight(r.metafora, r.vehicle, c)),
-    pills.length ? el("div",{class:"row"}, ...pills) : "", ...lines);
-  const open = () => openDetail(r);
-  n.addEventListener("click", open);
-  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+  const n = el("article",{class:"card", tabindex:"0", role:"button", "aria-label":"Apri scheda #"+r.id, style: c ? "--c:"+c : ""},
+    el("h3",{}, ...marked(r)), pills.length ? el("div",{class:"row"}, ...pills) : "", ...lines);
+  n.addEventListener("click", () => openDetail(r));
+  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openDetail(r); } });
   return n;
 }
 
 /* ===== SCHEDA DETTAGLIATA ===== */
 function openDetail(r){
-  const d = $("dlgDetail");
-  const c = colorOf("gruppo_sintattico", r.gruppo_sintattico);
-  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×");
-  close.addEventListener("click", () => d.close());
-  const edit = el("button",{type:"button"},"Modifica");
-  edit.addEventListener("click", () => { d.close(); openForm(r); });
-
+  detailPos = Math.max(0, detailIds.indexOf(r.id));
+  const d = $("dlgDetail"), c = rowColor(r);
+  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×"); close.addEventListener("click", () => d.close());
+  const prev = el("button",{type:"button","aria-label":"Precedente",title:"← precedente"},"‹"), next = el("button",{type:"button","aria-label":"Successiva",title:"successiva →"},"›");
+  prev.addEventListener("click", () => step(-1)); next.addEventListener("click", () => step(1));
+  const edit = el("button",{type:"button"},"Modifica"); edit.addEventListener("click", () => { d.close(); openForm(r); });
   const g = leg("gruppo_sintattico", r.gruppo_sintattico);
-  const propsKeys = ["vehicle","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"];
   const props = el("dl",{class:"props"});
-  propsKeys.forEach(k => {
+  ["vehicle","forma_nel_testo","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"].forEach(k => {
     if (!r[k]) return;
     let v;
     if (k === "gruppo_sintattico" || k === "valenza") v = el("span",{}, legPill(k, r[k]), (k==="gruppo_sintattico" && g && g.descrizione) ? el("div",{class:"kv"}, g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : "");
@@ -450,15 +552,12 @@ function openDetail(r){
     else v = r[k];
     props.append(el("dt",{}, label(k)), el("dd",{}, v));
   });
-
   const ids = [...new Set([...splitIds(r.studi), ...(byMeta[r.id]||[]).map(x => x.id_studio)])];
   const studySecs = ids.map(sid => {
-    const s = studi[sid] || {};
-    const url = safeUrl(s.paper_url);
-    const recs = (byMeta[r.id]||[]).filter(x => x.id_studio === sid);
+    const s = studi[sid] || {}, url = safeUrl(s.paper_url), recs = (byMeta[r.id]||[]).filter(x => x.id_studio === sid);
     const isNum = x => x.scala !== "" || /^[\d.,\-]+$/.test(String(x.valore));
     const ordered = [...recs.filter(isNum), ...recs.filter(x => !isNum(x))];
-    return el("div",{class:"study", style:"--c:"+(colorOf("studi", sid) || "var(--accent)")},
+    return el("div",{class:"study"},
       el("div",{class:"row"}, legPill("studi", sid) || pill(sid, null, {})),
       s.paper ? el("div",{class:"cit"}, "📄 ", url ? el("a",{href:url,target:"_blank",rel:"noopener noreferrer"}, s.paper) : s.paper) : "",
       s.task ? el("div",{class:"task"}, s.task) : "",
@@ -467,15 +566,19 @@ function openDetail(r){
         el("div",{class:"mh"}, el("span",{}, label(m.campo)), el("b",{}, fmtVal(m))),
         (measureMeta(m) || m.note) ? el("div",{class:"mn"}, [measureMeta(m), m.note].filter(Boolean).join(" — ")) : ""))) : "");
   });
-
+  const pos = detailIds.length ? (detailPos+1)+" / "+detailIds.length : "";
   d.replaceChildren(
-    el("div",{class:"dhead"}, el("h2",{}, "Scheda #"+r.id), close),
-    el("div",{class:"sent", style: c ? "--c:"+c : ""}, ...highlight(r.metafora, r.vehicle, c)),
+    el("div",{class:"dhead"}, el("h2",{}, "Scheda #"+r.id), el("span",{class:"nav"}, prev, pos, next, close)),
+    el("div",{class:"sent", style: c ? "--c:"+c : ""}, ...marked(r)),
     props,
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
-    el("div",{class:"actions"}, edit, el("button",{class:"primary",type:"button", id:"dClose"},"Chiudi")));
-  $("dClose").addEventListener("click", () => d.close());
-  d.showModal();
+    el("div",{class:"actions"}, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
+  if (!d.open) d.showModal();
+}
+function step(delta){
+  if (!detailIds.length) return;
+  const p = detailPos + delta; if (p < 0 || p >= detailIds.length) return;
+  const r = rows.find(x => x.id === detailIds[p]); if (r) openDetail(r);
 }
 
 /* ===== CAMPI DA MOSTRARE ===== */
@@ -483,21 +586,19 @@ function buildFieldsBox(){
   const box = $("fieldsBox");
   const grp = (title, keys) => [el("h4",{},title), ...keys.map(k => {
     const cb = el("input",{type:"checkbox", value:k}); cb.checked = shown.includes(k);
-    cb.addEventListener("change", () => {
-      shown = [...BASE_FIELDS, ...measureKeys].filter(x => x === k ? cb.checked : shown.includes(x));
-      saveShown(); render(false);
-    });
-    return el("label",{}, cb, label(k));
+    cb.addEventListener("change", () => { shown = [...BASE_FIELDS, ...measureKeys].filter(x => x === k ? cb.checked : shown.includes(x)); save_("mdShown2", shown); render(false); });
+    return el("label",{class:"ck"}, cb, label(k));
   })];
-  const reset = el("button",{class:"link",type:"button"},"ripristina");
-  reset.addEventListener("click", () => { shown = DEFAULT_SHOWN.slice(); saveShown(); buildFieldsBox(); render(false); });
-  box.replaceChildren(...grp("Proprietà della metafora", BASE_FIELDS), ...(measureKeys.length ? grp("Misure e dati degli studi", measureKeys) : []), el("div",{class:"hint", style:"margin-top:8px"}, reset));
+  const reset = el("button",{class:"link",type:"button"},"ripristina"); reset.addEventListener("click", () => { shown = DEFAULT_SHOWN.slice(); save_("mdShown2", shown); buildFieldsBox(); render(false); });
+  box.replaceChildren(...grp("Proprietà della metafora", BASE_FIELDS), ...(measureKeys.length ? grp("Misure e dati degli studi", measureKeys) : []), el("div",{class:"hint",style:"margin-top:8px"}, reset));
 }
-$("btnFields").addEventListener("click", e => {
-  e.stopPropagation(); const b = $("fieldsBox"); b.hidden = !b.hidden; $("btnFields").setAttribute("aria-expanded", String(!b.hidden));
-});
-document.addEventListener("click", e => { if (!$("fieldsPop").contains(e.target)){ $("fieldsBox").hidden = true; $("btnFields").setAttribute("aria-expanded","false"); } });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("fieldsBox").hidden = true; });
+function popToggle(btn, box){
+  btn.addEventListener("click", e => { e.stopPropagation();
+    ["filtersBox","fieldsBox"].forEach(id => { if ($(id) !== box) { $(id).hidden = true; } });
+    box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); });
+}
+popToggle($("btnFilters"), $("filtersBox")); popToggle($("btnFields"), $("fieldsBox"));
+document.addEventListener("click", e => { ["filtersBox","fieldsBox"].forEach(id => { if (!$(id).parentElement.contains(e.target)) $(id).hidden = true; }); });
 
 /* ===== FORM ===== */
 function field(f){
@@ -512,7 +613,7 @@ function buildForm(){
 function openForm(rec){
   editingId = rec ? rec.id : null;
   $("formTitle").textContent = rec ? "Modifica metafora #"+rec.id : "Nuova metafora";
-  FLAT.forEach(f => { $("form").elements[f.k].value = rec ? (rec[f.k]||"") : (f.def || (f.k==="studi" ? "" : "")); });
+  FLAT.forEach(f => { $("form").elements[f.k].value = rec ? (rec[f.k]||"") : (f.def || ""); });
   try{ $("token").value = localStorage.getItem("mdTok") || ""; }catch(_){ $("token").value = ""; }
   $("msg").textContent = ""; $("dlgForm").showModal();
 }
@@ -528,8 +629,7 @@ async function save(ev){
       if (editingId) Object.assign(rows.find(r => r.id === editingId), rec);
       else rows.push({...rec, id:String(rows.length+1), data_inserimento:new Date().toISOString().slice(0,10)});
     } else {
-      const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify({action: editingId ? "update" : "add", token, record: rec})});
+      const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: editingId ? "update" : "add", token, record: rec})});
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "Errore");
       try{ localStorage.setItem("mdTok", token); }catch(_){}
@@ -542,18 +642,20 @@ async function save(ev){
 
 /* ===== CSV ===== */
 function exportCsv(){
-  const cols = [...new Set([...Object.keys(rows[0]||{})])];
-  const mcols = measureKeys.filter(k => (byMeta[rows[0]?.id]||[]).some(d => d.campo === k) || true);
+  const cols = Object.keys(rows[0]||{});
   const esc = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n;]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-  const lines = [[...cols, ...mcols].join(","), ...visibleRows().map(r => [...cols.map(c => r[c]), ...mcols.map(k => recsFor(r,k).map(d => d.valore).join(" | "))].map(esc).join(","))];
+  const lines = [[...cols, ...measureKeys].join(","), ...visibleRows().map(r => [...cols.map(c => r[c]), ...measureKeys.map(k => recsFor(r,k).map(d => d.valore).join(" | "))].map(esc).join(","))];
   const a = el("a",{href:URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"})), download:"metafore.csv"});
   document.body.append(a); a.click(); a.remove();
 }
 
 /* ===== AVVIO ===== */
 buildForm();
+new ResizeObserver(() => document.documentElement.style.setProperty("--tb", $("toolbar").offsetHeight+"px")).observe($("toolbar"));
 $("q").addEventListener("input", () => render(false));
-$("sort").addEventListener("change", () => render(false));
+$("sort").addEventListener("change", () => { const s = SORTS[$("sort").value]; if (s){ [sortKey, sortDir] = s; render(false); } });
+$("vRows").addEventListener("click", () => { view = "rows"; save_("mdView", view); render(false); });
+$("vGrid").addEventListener("click", () => { view = "grid"; save_("mdView", view); render(false); });
 $("btnAdd").addEventListener("click", () => openForm(null));
 $("btnReload").addEventListener("click", load);
 $("btnCsv").addEventListener("click", exportCsv);
@@ -562,6 +664,11 @@ $("btnLegend2").addEventListener("click", () => openLegend());
 $("btnCancel").addEventListener("click", () => $("dlgForm").close());
 $("form").addEventListener("submit", save);
 ["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; }
+  if ($("dlgDetail").open && (e.key === "ArrowRight" || e.key === "ArrowLeft")){ e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
+});
 load();
 </script>
 </body>
