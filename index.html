@@ -132,6 +132,24 @@
   .gi .side{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   @media (max-width:640px){.gi{grid-template-columns:1fr}.gi .side{justify-content:flex-start}}
 
+  /* stato del tag e finestra di tagging */
+  .badge{display:inline-block;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;border-radius:5px;padding:0 5px;line-height:1.55;
+         color:var(--bc);border:1px solid var(--bc);background:color-mix(in srgb,var(--bc) 10%,transparent);white-space:nowrap}
+  .tagbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;color:var(--muted);font-size:.88rem}
+  .tagmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+  .opts{display:grid;gap:8px;margin:14px 0 10px}
+  label.opt{--c:var(--muted);display:grid;grid-template-columns:22px 1fr auto;gap:0 10px;align-items:start;border:1px solid var(--line2);border-left:5px solid var(--c);
+            border-radius:10px;padding:9px 12px;cursor:pointer;background:var(--surface)}
+  label.opt:hover{background:color-mix(in srgb,var(--c) 7%,transparent)}
+  label.opt:has(input:checked){background:color-mix(in srgb,var(--c) 15%,transparent);border-color:var(--c)}
+  label.opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  label.opt input{margin-top:5px;accent-color:var(--accent)}
+  label.opt .t{font-weight:600}
+  label.opt .d{font-size:.86rem;color:var(--muted)}
+  label.opt .e{font-size:.88rem;font-family:var(--serif);font-style:italic}
+  kbd{font:600 .74rem var(--sans);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;color:var(--muted);background:var(--surface2)}
+  .done{padding:28px 8px;text-align:center;color:var(--muted)}
+
   /* popover */
   .pop{position:relative}
   .pop > .pbox{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--line2);border-radius:12px;
@@ -206,6 +224,7 @@
     </span>
     <div class="pop" id="filtersPop"><button id="btnFilters" type="button" aria-expanded="false">Filtri ▾</button><div class="pbox" id="filtersBox" hidden></div></div>
     <div class="pop" id="fieldsPop"><button id="btnFields" type="button" aria-expanded="false">Campi ▾</button><div class="pbox" id="fieldsBox" hidden></div></div>
+    <button id="btnTag" type="button" title="Assegna il gruppo sintattico con una finestra a scelta multipla">Tagga</button>
     <button id="btnLegend" type="button" class="ghost">Legenda</button>
     <button id="btnAdd" class="primary" type="button">+ Nuova</button>
     <button id="btnReload" type="button" class="ghost" title="Ricarica dal Sheet" aria-label="Ricarica">↻</button>
@@ -242,6 +261,7 @@
 
 <dialog id="dlgDetail"></dialog>
 <dialog id="dlgLegend"></dialog>
+<dialog id="dlgTag"></dialog>
 
 <dialog id="dlgForm">
   <form id="form" method="dialog">
@@ -289,9 +309,9 @@ const LABELS = {
   gruppo_sintattico:"Gruppo", pattern:"Pattern", valenza:"Valenza", classe_lessicale:"Classe lessicale", studi:"Studi",
   convenzionalita:"Convenzionalità", adeguatezza_contesto:"Adeguatezza contesto", entropia:"Entropia",
   consenso_max:"Consenso max", n_interpretazioni:"N. interpretazioni", prompt:"Prompt", questionario:"Questionario",
-  id_originale:"ID originale", id_stimolo:"ID stimolo", lista:"Lista"
+  id_originale:"ID originale", id_stimolo:"ID stimolo", lista:"Lista", gruppo_stato:"Stato del gruppo"
 };
-const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi"};
+const GROUP_TITLES = {gruppo_sintattico:"Gruppi sintattici", valenza:"Valenza del vehicle verbale", studi:"Studi", gruppo_stato:"Stato del gruppo sintattico"};
 const label = k => LABELS[k] || k.replace(/_/g," ");
 
 const BASE_FIELDS = ["vehicle","gruppo_sintattico","pattern","valenza","classe_lessicale","tenor","dominio_sorgente","dominio_target","tag_usas","studi","lingua","fonte","note"];
@@ -299,6 +319,7 @@ const DEFAULT_SHOWN = ["vehicle","gruppo_sintattico","convenzionalita","studi"];
 
 const FILTERS = [
   {k:"gruppo_sintattico", label:"Gruppo sintattico"},
+  {k:"gruppo_stato", label:"Stato del gruppo"},
   {k:"classe_lessicale", label:"Classe lessicale"},
   {k:"valenza", label:"Valenza"},
   {k:"studi", label:"Studio", multi:true},
@@ -317,10 +338,21 @@ const FALLBACK_LEGEND = [
   {campo:"gruppo_sintattico",valore:"G6",etichetta:"V ~ N · verbo transitivo",colore:"#e6ab02",descrizione:"Verbo metaforico transitivo: il vehicle è solo il verbo.",esempio:"narcotizza il Parlamento"},
   {campo:"gruppo_sintattico",valore:"G7",etichetta:"V ~ N · verbo + oggetto",colore:"#1f78b4",descrizione:"Espressione verbale metaforica (verbo + oggetto).",esempio:"affonda le sue radici in una cultura profonda"}
 ];
+{ // valori predefiniti di pattern/valenza/classe per ogni gruppo (usati se la legenda del Sheet non li fornisce) + G0 e stati del tag
+  const D = {G1:["N₁ di N₂","nessuno","N₁"], G2:["N ~ Agg","nessuno","N"], G3:["N ~ Agg","nessuno","Agg"], G4:["N₁ = N₂","nessuno","N₂"],
+             G5:["V ~ N","intransitivo","V"], G6:["V ~ N","transitivo","V"], G7:["V ~ N","transitivo","V + N"]};
+  FALLBACK_LEGEND.forEach(l => { const d = D[l.valore]; if (d){ l.pattern = d[0]; l.valenza = d[1]; l.classe_lessicale = d[2]; } });
+  FALLBACK_LEGEND.push(
+    {campo:"gruppo_sintattico",valore:"G0",etichetta:"altro · non previsto",colore:"#6f7c78",descrizione:"Costruzione non prevista dai sette gruppi.",esempio:"riceviamo oggi solo briciole",pattern:"altro",valenza:"nessuno",classe_lessicale:"N"},
+    {campo:"gruppo_stato",valore:"originale",etichetta:"dal dataset originale",colore:"#5b6864",descrizione:"Gruppo assegnato nel dataset di partenza."},
+    {campo:"gruppo_stato",valore:"auto",etichetta:"proposto in automatico",colore:"#b7791f",descrizione:"Gruppo proposto automaticamente: da controllare."},
+    {campo:"gruppo_stato",valore:"da_verificare",etichetta:"da verificare",colore:"#b3392f",descrizione:"Gruppo incerto: da controllare con priorità."},
+    {campo:"gruppo_stato",valore:"manuale",etichetta:"verificato a mano",colore:"#2f7d5b",descrizione:"Gruppo assegnato o confermato a mano."});
+}
 const DEMO = {
   metafore:[
     {id:"1",metafora:"Alle opposizioni brucia il fatto che questo Governo sia riuscito ad aumentare i propri consensi.",vehicle:"bruciare",forma_nel_testo:"brucia",gruppo_sintattico:"G5",pattern:"V ~ N",valenza:"intransitivo",classe_lessicale:"V",lingua:"it",fonte:"Dibattiti della Camera dei Deputati (2008–2022)",studi:"clicit2025",data_inserimento:"2026-11-30"},
-    {id:"2",metafora:"Programmi TV su argomenti storici bruciano anche, negli ascolti, altri programmi.",vehicle:"bruciare",forma_nel_testo:"bruciano",gruppo_sintattico:"G6",pattern:"V ~ N",valenza:"transitivo",classe_lessicale:"V",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
+    {id:"2",metafora:"Programmi TV su argomenti storici bruciano anche, negli ascolti, altri programmi.",vehicle:"bruciare",forma_nel_testo:"bruciano",gruppo_sintattico:"G5",gruppo_stato:"da_verificare",pattern:"V ~ N",valenza:"transitivo",classe_lessicale:"V",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"},
     {id:"3",metafora:"Il Paese affonda per i problemi che voi create da trent'anni.",vehicle:"affondare",forma_nel_testo:"affonda",classe_lessicale:"V",lingua:"it",studi:"xprag2026",data_inserimento:"2026-11-30"},
     {id:"4",metafora:"Venezia è una perla che racchiude in se stessa l'identità del popolo veneto.",vehicle:"perla",forma_nel_testo:"perla",gruppo_sintattico:"G4",pattern:"N₁ = N₂",valenza:"nessuno",classe_lessicale:"N₂",lingua:"it",studi:"clicit2025",data_inserimento:"2026-11-30"}
   ],
@@ -497,6 +529,19 @@ function legPill(campo, valore){
   const text = campo === "gruppo_sintattico" ? valore + (l ? " · " + l.etichetta : "") : (l && l.etichetta ? l.etichetta : valore);
   return pill(text, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
 }
+/* gruppo sintattico + marcatore se il tag è automatico o incerto */
+const isPending = r => ["auto","da_verificare"].includes(r.gruppo_stato);
+function statoBadge(r){
+  if (!isPending(r)) return null;
+  const l = leg("gruppo_stato", r.gruppo_stato);
+  return el("span",{class:"badge", style:"--bc:"+(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f"), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
+    r.gruppo_stato === "da_verificare" ? "da verificare" : "auto");
+}
+function groupPill(r){
+  const p = legPill("gruppo_sintattico", r.gruppo_sintattico); if (!p) return null;
+  const b = statoBadge(r);
+  return b ? el("span",{class:"row"}, p, b) : p;
+}
 function openLegend(focusCampo, focusValore){
   const d = $("dlgLegend"); let target = null;
   const camps = [...new Set(LEGLIST.map(l => l.campo))];
@@ -573,6 +618,7 @@ function visibleRows(){
 function render(refresh){
   if (refresh){ buildFilterBox(); buildFieldsBox(); renderStats(); }
   buildChips(); syncSortSelect();
+  { const n = rows.filter(r => !r.gruppo_sintattico || isPending(r)).length; $("btnTag").textContent = "Tagga" + (n ? " ("+n+")" : ""); }
   ["Rows","Group","Grid"].forEach(n => $("v"+n).setAttribute("aria-pressed", String(view === n.toLowerCase().replace("rows","rows"))));
   $("gctl").hidden = view !== "group"; $("sortWrap").hidden = view === "group";
   $("gRep").checked = gRep; $("gSort").value = gSort;
@@ -621,7 +667,7 @@ function groupView(g){
     ...g.items.map(r => {
       const it = el("div",{class:"gi", tabindex:"0", role:"button", "aria-label":"Apri scheda #"+r.id, style: rowColor(r) ? "--c:"+rowColor(r) : ""},
         el("div",{class:"txt"}, ...marked(r)),
-        el("div",{class:"side"}, r.gruppo_sintattico ? legPill("gruppo_sintattico", r.gruppo_sintattico) : "", ...splitIds(r.studi).map(s => legPill("studi", s)), convView(r)));
+        el("div",{class:"side"}, groupPill(r), ...splitIds(r.studi).map(s => legPill("studi", s)), convView(r)));
       it.addEventListener("click", () => openDetail(r));
       it.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); openDetail(r); } });
       return it;
@@ -633,7 +679,8 @@ function groupView(g){
 /* ===== VISTA A RIGHE ===== */
 function cellView(k, r){
   if (k === "vehicle") return r.vehicle ? pill(r.vehicle, rowColor(r) || "#1f5a4c", {strong:true}) : null;
-  if (k === "gruppo_sintattico" || k === "valenza") return legPill(k, r[k]);
+  if (k === "gruppo_sintattico") return groupPill(r);
+  if (k === "valenza") return legPill(k, r[k]);
   if (k === "studi") return splitIds(r.studi).length ? el("span",{class:"row"}, ...splitIds(r.studi).map(s => legPill("studi", s) || pill(s, null, {}))) : null;
   if (k === "tag_usas") return splitIds(r.tag_usas).length ? el("span",{class:"tags"}, ...splitIds(r.tag_usas).map(x => el("span",{class:"tag"},x))) : null;
   if (k === "convenzionalita") return convView(r);
@@ -689,12 +736,14 @@ function openDetail(r){
   const prev = el("button",{type:"button","aria-label":"Precedente",title:"← precedente"},"‹"), next = el("button",{type:"button","aria-label":"Successiva",title:"successiva →"},"›");
   prev.addEventListener("click", () => step(-1)); next.addEventListener("click", () => step(1));
   const edit = el("button",{type:"button"},"Modifica"); edit.addEventListener("click", () => { d.close(); openForm(r); });
+  const retag = el("button",{type:"button"},"Cambia gruppo"); retag.addEventListener("click", () => { d.close(); openTag("singola", [r.id]); });
   const g = leg("gruppo_sintattico", r.gruppo_sintattico);
   const props = el("dl",{class:"props"});
   ["vehicle","forma_nel_testo","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"].forEach(k => {
     if (!r[k]) return;
     let v;
-    if (k === "gruppo_sintattico" || k === "valenza") v = el("span",{}, legPill(k, r[k]), (k==="gruppo_sintattico" && g && g.descrizione) ? el("div",{class:"kv"}, g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : "");
+    if (k === "gruppo_sintattico") v = el("span",{}, groupPill(r), (g && g.descrizione) ? el("div",{class:"kv"}, g.descrizione + (g.esempio ? " — es. "+g.esempio : "")) : "");
+    else if (k === "valenza") v = legPill(k, r[k]);
     else if (k === "tag_usas") v = el("span",{class:"tags"}, ...splitIds(r[k]).map(x => el("span",{class:"tag"},x)));
     else v = r[k];
     props.append(el("dt",{}, label(k)), el("dd",{}, v));
@@ -719,7 +768,7 @@ function openDetail(r){
     el("div",{class:"sent", style: c ? "--c:"+c : ""}, ...marked(r)),
     props,
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
-    el("div",{class:"actions"}, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
+    el("div",{class:"actions"}, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
   if (!d.open) d.showModal();
 }
 function step(delta){
@@ -727,6 +776,108 @@ function step(delta){
   const p = detailPos + delta; if (p < 0 || p >= detailIds.length) return;
   const r = rows.find(x => x.id === detailIds[p]); if (r) openDetail(r);
 }
+
+/* ===== TAGGING DEL GRUPPO SINTATTICO (finestra a scelta multipla) ===== */
+const TAG_MODES = {
+  rivedere:"Da rivedere (senza gruppo, automatici, incerti)",
+  senza:"Solo senza gruppo",
+  verificare:"Solo tag automatici o incerti",
+  elenco:"Elenco filtrato attuale",
+  tutte:"Tutte le metafore",
+  singola:"Questa metafora"
+};
+let tagQ = [], tagPos = 0, tagMode = "rivedere", tagDone = 0;
+const needsReview = r => !r.gruppo_sintattico || isPending(r);
+function tagQueue(mode){
+  const base = {
+    rivedere: rows.filter(needsReview),
+    senza: rows.filter(r => !r.gruppo_sintattico),
+    verificare: rows.filter(r => r.gruppo_sintattico && isPending(r)),
+    elenco: visibleRows(),
+    tutte: rows.slice()
+  }[mode] || [];
+  // prima i casi incerti, poi gli altri; a parità, per id
+  const w = r => !r.gruppo_sintattico ? 0 : r.gruppo_stato === "da_verificare" ? 1 : 2;
+  return base.slice().sort((a,b) => mode === "rivedere" ? (w(a)-w(b) || (+a.id)-(+b.id)) : (+a.id)-(+b.id)).map(r => r.id);
+}
+function openTag(mode, ids){
+  tagMode = mode || "rivedere";
+  tagQ = ids || tagQueue(tagMode); tagPos = 0; tagDone = 0;
+  renderTag();
+  const d = $("dlgTag"); if (!d.open) d.showModal();
+}
+function tagGroups(){ return LEGLIST.filter(l => l.campo === "gruppo_sintattico"); }
+const codeKey = code => (/^G(\d)$/.exec(code) || [])[1];
+function renderTag(){
+  const d = $("dlgTag");
+  const close = el("button",{class:"xbtn",type:"button","aria-label":"Chiudi"},"×"); close.addEventListener("click", () => d.close());
+  const sel = el("select",{"aria-label":"Cosa taggare"}, ...Object.entries(TAG_MODES).map(([k,t]) => el("option",{value:k, ...(k === "singola" && tagMode !== "singola" ? {hidden:""} : {})}, t)));
+  sel.value = tagMode;
+  sel.addEventListener("change", () => { tagMode = sel.value; tagQ = tagQueue(tagMode); tagPos = 0; tagDone = 0; renderTag(); });
+  const head = el("div",{class:"dhead"}, el("h2",{}, "Tagga il gruppo sintattico"), close);
+  const r = rows.find(x => x.id === tagQ[tagPos]);
+  if (!r){
+    d.replaceChildren(head, el("div",{class:"tagbar"}, "Cosa taggare:", sel),
+      el("div",{class:"done"}, tagDone ? "Fatto: "+tagDone+" metafore salvate. ✔" : "Nessuna metafora da taggare con questa scelta."),
+      el("div",{class:"actions"}, el("button",{class:"primary",type:"button", id:"tgClose"}, "Chiudi")));
+    $("tgClose").addEventListener("click", () => d.close()); return;
+  }
+  const cur = r.gruppo_sintattico || "";
+  const stLabel = r.gruppo_stato ? (leg("gruppo_stato", r.gruppo_stato)?.etichetta || r.gruppo_stato) : "";
+  const opts = tagGroups().map(l => {
+    const key = codeKey(l.valore);
+    const inp = el("input",{type:"radio", name:"tg", value:l.valore}); if (l.valore === cur) inp.checked = true;
+    return el("label",{class:"opt", style:"--c:"+(isHex(l.colore) ? l.colore : "var(--muted)")},
+      inp,
+      el("span",{}, el("div",{class:"t"}, l.valore+" · "+(l.etichetta||"")), l.descrizione ? el("div",{class:"d"}, l.descrizione) : "", l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""),
+      key !== undefined ? el("kbd",{}, key) : "");
+  });
+  const tok = el("input",{id:"tagToken", type:"password", autocomplete:"off", placeholder:"Password di scrittura"});
+  try{ tok.value = localStorage.getItem("mdTok") || ""; }catch(_){}
+  const back = el("button",{type:"button", id:"tgBack"}, "‹ Indietro"), skip = el("button",{type:"button", id:"tgSkip"}, "Salta ›"), ok = el("button",{type:"submit", class:"primary", id:"tgSave"}, "Salva e avanti");
+  back.disabled = tagPos === 0;
+  const form = el("form",{id:"tagForm"},
+    el("div",{class:"tagbar"}, "Cosa taggare:", sel, el("span",{}, (tagPos+1)+" / "+tagQ.length)),
+    el("div",{class:"sent", style:"--c:"+(colorOf("gruppo_sintattico", cur) || "var(--accent)")}, ...marked(r)),
+    el("div",{class:"tagmeta"},
+      r.vehicle ? pill(r.vehicle, colorOf("gruppo_sintattico", cur) || "#1f5a4c", {strong:true}) : "",
+      r.classe_lessicale ? "classe: "+r.classe_lessicale : "", splitIds(r.studi).map(s => legPill("studi", s)),
+      cur ? el("span",{}, "tag attuale: ", el("b",{}, cur), stLabel ? " ("+stLabel+")" : "") : el("span",{}, "senza gruppo")),
+    el("div",{class:"opts", role:"radiogroup", "aria-label":"Gruppo sintattico"}, ...opts),
+    el("div",{class:"row2"}, el("label",{class:"f"}, "Password di scrittura", tok), el("div",{class:"hint", style:"align-self:end"}, el("kbd",{},"0–7"), " sceglie · ", el("kbd",{},"Invio"), " salva e avanti · ", el("kbd",{},"←"), el("kbd",{},"→"), " scorre")),
+    el("div",{class:"msg", id:"tagMsg", role:"status"}),
+    el("div",{class:"actions"}, back, skip, ok));
+  d.replaceChildren(head, form);
+  form.addEventListener("submit", ev => { ev.preventDefault(); tagSave(r); });
+  back.addEventListener("click", () => { tagPos = Math.max(0, tagPos-1); renderTag(); });
+  skip.addEventListener("click", () => { tagPos = Math.min(tagQ.length, tagPos+1); renderTag(); });
+  (form.querySelector("input[name=tg]:checked") || form.querySelector("input[name=tg]"))?.focus();
+}
+async function tagSave(r){
+  const code = document.querySelector("#dlgTag input[name=tg]:checked")?.value;
+  const msg = t => { $("tagMsg").textContent = t; };
+  if (!code){ msg("Scegli un gruppo."); return; }
+  const unchanged = r.gruppo_sintattico === code && !isPending(r);
+  if (!unchanged){
+    const l = leg("gruppo_sintattico", code);
+    const rec = {id:r.id, gruppo_sintattico:code, gruppo_stato:"manuale"};
+    if (l){ if (l.pattern) rec.pattern = l.pattern; if (l.valenza) rec.valenza = l.valenza; if (code !== "G0" && l.classe_lessicale) rec.classe_lessicale = l.classe_lessicale; }
+    const token = $("tagToken").value;
+    $("tgSave").disabled = true; msg("Salvataggio…");
+    try{
+      if (API_URL){
+        const resp = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"update", token, record: rec})});
+        const j = await resp.json();
+        if (!j.ok) throw new Error(j.error || "Errore");
+        try{ localStorage.setItem("mdTok", token); }catch(_){}
+      }
+      Object.assign(r, rec); tagDone++;
+    }catch(e){ msg("Errore: " + e.message); $("tgSave").disabled = false; return; }
+  }
+  refreshAfterTag();
+  tagPos++; renderTag();
+}
+function refreshAfterTag(){ buildFilterBox(); render(false); }
 
 /* ===== CAMPI DA MOSTRARE ===== */
 function buildFieldsBox(){
@@ -769,6 +920,9 @@ async function save(ev){
   const rec = {}; FLAT.forEach(f => rec[f.k] = $("form").elements[f.k].value.trim());
   if (!rec.metafora) return;
   if (editingId) rec.id = editingId;
+  // se il gruppo sintattico è stato scelto o cambiato a mano, il tag diventa "manuale"
+  { const orig = editingId ? rows.find(r => r.id === editingId) : null;
+    if (rec.gruppo_sintattico && (!orig || rec.gruppo_sintattico !== orig.gruppo_sintattico)) rec.gruppo_stato = "manuale"; }
   const token = $("token").value;
   $("btnSave").disabled = true; $("msg").textContent = "Salvataggio…";
   try{
@@ -811,11 +965,17 @@ $("btnAdd").addEventListener("click", () => openForm(null));
 $("btnReload").addEventListener("click", load);
 $("btnCsv").addEventListener("click", exportCsv);
 $("btnLegend").addEventListener("click", () => openLegend());
+$("btnTag").addEventListener("click", () => openTag(rows.some(needsReview) ? "rivedere" : "tutte"));
 $("btnCancel").addEventListener("click", () => $("dlgForm").close());
 $("form").addEventListener("submit", save);
 ["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; }
+  if ($("dlgTag").open && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || ($("dlgTag").open && document.activeElement.type === "radio")){
+    if (/^[0-7]$/.test(e.key)){ const r = $("dlgTag").querySelector("input[name=tg][value=G"+e.key+"]"); if (r){ r.checked = true; r.focus(); e.preventDefault(); } return; }
+    if (e.key === "ArrowRight" && document.activeElement.type !== "radio"){ const b = $("tgSkip"); if (b){ e.preventDefault(); b.click(); } return; }
+    if (e.key === "ArrowLeft" && document.activeElement.type !== "radio"){ const b = $("tgBack"); if (b && !b.disabled){ e.preventDefault(); b.click(); } return; }
+  }
   if ($("dlgDetail").open && (e.key === "ArrowRight" || e.key === "ArrowLeft")){ e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
 });
