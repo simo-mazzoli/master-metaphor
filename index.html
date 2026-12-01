@@ -157,7 +157,7 @@
   .cpop label.cpi:hover{background:var(--surface2)}
   .cpop label.cpi input{accent-color:var(--accent)}
   .cpop .cnt{color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
-  .tagc{display:inline-flex;align-items:center;background:var(--c,#66726e);color:#fff;border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
+  .tagc{display:inline-flex;align-items:center;background:var(--c,#66726e);color:var(--ink2,#fff);border-radius:5px;padding:0 8px;font:600 .78rem/1.75 var(--sans);white-space:nowrap}
   .cpop .lbl{display:flex;gap:8px;align-items:center;min-width:0}
   .cpop .lbl .d{color:var(--muted);font-size:.84rem;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cpop input[type=search],.cpop input[type=number],.cpop input[type=text]{width:100%}
@@ -195,9 +195,9 @@
   .cpick input[type=color]{width:38px;height:32px;padding:2px;cursor:pointer}
   .cpick .sws{display:flex;flex-wrap:wrap;gap:6px}
   .cpick .sub{font-size:.76rem;color:var(--muted);margin-top:2px}
-  .sw{min-width:34px;height:30px;border-radius:7px;border:1px solid rgba(0,0,0,.18);color:#fff;font:600 .78rem/1 inherit;cursor:pointer;padding:0 6px}
-  .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
-  .sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .csw{min-width:34px;height:30px;border-radius:7px;border:1px solid rgba(0,0,0,.18);color:#fff;font:600 .78rem/1 inherit;cursor:pointer;padding:0 6px}
+  .csw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  .csw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .lnode .la{display:flex;gap:2px;opacity:.35}
   .lnode:hover .la,.lnode:focus-within .la{opacity:1}
   .la button{padding:1px 6px;font-size:.82rem;border-color:transparent;background:transparent;color:var(--muted)}
@@ -229,7 +229,7 @@
 
   /* stato del tag e finestra di tagging */
   .badge{display:inline-block;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;border-radius:5px;padding:0 5px;line-height:1.55;
-         color:#fff;border:none;background:var(--bc);white-space:nowrap}
+         color:var(--bi,#fff);border:none;background:var(--bc);white-space:nowrap}
   .tagbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;color:var(--muted);font-size:.88rem}
   .tagmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
   .opts{display:grid;gap:8px;margin:14px 0 10px}
@@ -557,9 +557,15 @@ const optLabel = (campo, v) => { const l = leg(campo, v); return l && l.etichett
 const rowColor = r => colorOf("gruppo_sintattico", splitIds(r.gruppo_sintattico)[0]);   // con più gruppi: colore del primo
 /* testo chiaro o scuro sopra un colore, per garantire il contrasto (WCAG) */
 const lumOf = hex => { const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4)); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
-const inkFor = () => "#ffffff";                          // il testo dei badge è sempre bianco
+/* Modo dei colori: "vivace" = colori come scelti, testo bianco o scuro a seconda dello sfondo (sempre leggibile);
+   "bianco" = testo sempre bianco, sfondi scuriti quanto basta. */
+let inkMode = (() => { try{ return localStorage.getItem("mdInk") === "bianco" ? "bianco" : "vivace"; }catch(_){ return "vivace"; } })();
+const DARK_INK = "#1b2321";
+const ratio = (a, b) => { const x = lumOf(a) + .05, y = lumOf(b) + .05; return Math.max(x, y) / Math.min(x, y); };
+const inkFor = hex => (inkMode === "vivace" && isHex(hex) && ratio(hex, DARK_INK) > ratio(hex, "#ffffff")) ? DARK_INK : "#ffffff";
+function fitColor(hex){ return inkMode === "vivace" ? hex : deepen(hex); }
 /* il testo bianco richiede uno sfondo abbastanza scuro (WCAG AA, 4,5:1): se serve, scurisce il riquadro quanto basta */
-function fitColor(hex){
+function deepen(hex){
   if (!isHex(hex)) return hex;
   const mix = (h, t) => "#" + [1,3,5].map(i => Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
   let h = hex;
@@ -752,7 +758,8 @@ const isPending = r => ["auto","da_verificare"].includes(r.gruppo_stato);
 function statoBadge(r){
   if (!isPending(r)) return null;
   const l = leg("gruppo_stato", r.gruppo_stato);
-  return el("span",{class:"badge", style:"--bc:"+fitColor(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f"), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
+  const bc = fitColor(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f");
+  return el("span",{class:"badge", style:"--bc:"+bc+";--bi:"+inkFor(bc), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
     r.gruppo_stato === "da_verificare" ? "da verificare" : "auto");
 }
 function groupPill(r){
@@ -1597,13 +1604,13 @@ function suggestCode(schema){
   return c;
 }
 /* ----- colori: palette accessibili (testo bianco sui riquadri) ----- */
+/* palette campionate dalle icone «Basic Sheer Flat» di Magnific (colori piatti, vivaci e chiari) */
+const FLATCOL = ["#50B0FF","#FF50B0","#50E000","#D080FF","#FFA060","#80F0FF","#FFFF50","#D0FF60","#FF90E0","#FF0070","#FFD030","#0080FF"];
+const toward = (hex, t, to) => "#" + [1,3,5].map((i, k) => Math.round(parseInt(hex.slice(i,i+2),16)*(1-t) + to*t).toString(16).padStart(2,"0")).join("");
 const PALETTES = [
-  {name:"Okabe–Ito", note:"pensata per il daltonismo (Okabe & Ito 2008)", c:["#0072B2","#D55E00","#009E73","#CC79A7","#E69F00","#56B4E9","#F0E442"]},
-  {name:"Tol · Bright", note:"Paul Tol, distinguibile da tutti", c:["#4477AA","#EE6677","#228833","#AA3377","#CCBB44","#66CCEE","#BBBBBB"]},
-  {name:"Tol · Vibrant", note:"Paul Tol, colori saturi", c:["#0077BB","#EE7733","#009988","#EE3377","#CC3311","#33BBEE","#BBBBBB"]},
-  {name:"Tol · Muted", note:"Paul Tol, 10 colori smorzati: per molti gruppi", c:["#332288","#CC6677","#117733","#882255","#44AA99","#AA4499","#999933","#88CCEE","#DDCC77","#DDDDDD"]},
-  {name:"ColorBrewer · Dark2", note:"Brewer, qualitativa a colori scuri", c:["#1b9e77","#d95f02","#7570b3","#e7298a","#66a61e","#e6ab02","#a6761d","#666666"]},
-  {name:"Tableau 10", note:"classica per grafici", c:["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#bab0ac"]}
+  {name:"Flat vivace", note:"campionata dalle icone Magnific «Basic Sheer Flat»", c:FLATCOL},
+  {name:"Flat pastello", note:"le stesse tinte, più morbide", c:FLATCOL.map(h => toward(h, .38, 255))},
+  {name:"Flat intenso", note:"le stesse tinte, più profonde: vanno bene anche col testo bianco", c:FLATCOL.map(h => toward(h, .22, 0))}
 ];
 const hexN = h => String(h || "").trim().toLowerCase();
 const shade = (hex, t) => "#" + [1,3,5].map(i => Math.round(parseInt(hex.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
@@ -1614,11 +1621,14 @@ function colorPicker(initial, schema, onPick){
   const palSel = el("select",{"aria-label":"Palette"}, ...PALETTES.map((p, i) => el("option",{value:String(i)}, p.name)));
   const note = el("div",{class:"sub"}), grid = el("div",{class:"sws", role:"group", "aria-label":"Colori della palette"}), used = el("div",{class:"sws", role:"group", "aria-label":"Colori già usati"});
   const usedWrap = el("div",{}, el("div",{class:"sub"}, "Già usati in questo schema"), used);
-  const sw = hex => { const f = fitColor(hex), b = el("button",{type:"button", class:"sw", title:f, "aria-label":"Colore " + f, "aria-pressed":String(hexN(f) === hexN(cur)), style:"background:"+f}, "Aa"); b.addEventListener("click", () => set(f)); return b; };
+  const sw = hex => { const f = fitColor(hex), b = el("button",{type:"button", class:"csw", title:f, "aria-label":"Colore " + f, "aria-pressed":String(hexN(f) === hexN(cur)), style:"background:"+f+";color:"+inkFor(f)}, "Aa"); b.addEventListener("click", () => set(f)); return b; };
+  const inkChk = el("input",{type:"checkbox"}); inkChk.checked = inkMode === "vivace";
+  const inkRow = el("label",{class:"sub", style:"display:flex;gap:6px;align-items:center"}, inkChk, "colori vivaci: testo scuro sugli sfondi chiari (se tolto, testo sempre bianco e sfondi scuriti)");
+  inkChk.addEventListener("change", () => { inkMode = inkChk.checked ? "vivace" : "bianco"; try{ localStorage.setItem("mdInk", inkMode); }catch(_){} cur = fitColor(cur); paint(); try{ render(true); drawSchemi(); }catch(_){} });
   function paint(){
     prev.replaceChildren(tagc("Anteprima", cur));
     hexIn.value = cur; nat.value = cur;
-    grid.replaceChildren(...PALETTES[palIx].c.map(sw)); note.textContent = PALETTES[palIx].note + " · gialli e grigi chiari sono scuriti per il testo bianco";
+    grid.replaceChildren(...PALETTES[palIx].c.map(sw)); note.textContent = PALETTES[palIx].note;
     const u = [...new Set(schemiRows.filter(l => l.schema === schema && isHex(l.colore)).map(l => hexN(fitColor(l.colore))))];
     used.replaceChildren(...u.map(sw)); usedWrap.hidden = !u.length;
   }
@@ -1627,7 +1637,7 @@ function colorPicker(initial, schema, onPick){
   hexIn.addEventListener("change", () => { let v = hexIn.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = "#" + v; if (isHex(v)) set(v); else hexIn.value = cur; });
   nat.addEventListener("input", () => set(nat.value));
   paint();
-  return {node: el("div",{class:"cpick"}, el("div",{class:"top"}, prev, hexIn, nat, palSel), note, grid, usedWrap), get: () => cur, set};
+  return {node: el("div",{class:"cpick"}, el("div",{class:"top"}, prev, hexIn, nat, palSel), note, grid, usedWrap, inkRow), get: () => cur, set};
 }
 /* applica un colore (o sfumature) a un'etichetta e ai suoi discendenti */
 async function paintLabels(items){            // items: [[codice, hex], …]
@@ -1656,7 +1666,7 @@ function openColorGroup(code){
 function openColorPlane(schema, p){
   const palSel = el("select",{}, ...PALETTES.map((x, i) => el("option",{value:String(i)}, x.name + " (" + x.c.length + " colori)")));
   const mode = el("select",{}, el("option",{value:"radici"}, "Un colore per ogni etichetta di primo livello, ereditato dai figli"), el("option",{value:"tutte"}, "Un colore diverso per ogni etichetta"));
-  const prevRow = el("div",{class:"sws", "aria-label":"Anteprima"}), upd = () => prevRow.replaceChildren(...PALETTES[Number(palSel.value)].c.map(h => el("span",{class:"sw", style:"background:"+fitColor(h)}, "Aa")));
+  const prevRow = el("div",{class:"sws", "aria-label":"Anteprima"}), upd = () => prevRow.replaceChildren(...PALETTES[Number(palSel.value)].c.map(h => el("span",{class:"csw", style:"background:"+fitColor(h)+";color:"+inkFor(fitColor(h))}, "Aa")));
   palSel.addEventListener("change", upd); upd();
   editorShell("Colori del piano «" + p.name + "»", [el("p",{class:"hint"}, "Assegna in ordine i colori della palette. I colori già presenti verranno sostituiti."), lab("Palette", palSel), prevRow, lab("Come", mode)], async () => {
     const cols = PALETTES[Number(palSel.value)].c.map(fitColor), items = [];
