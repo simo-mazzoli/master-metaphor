@@ -406,7 +406,7 @@
 
 <script>
 /* ===== CONFIGURAZIONE ===== */
-const API_URL = "https://script.google.com/macros/s/AKfycbzALpfZfjmtm5ApVRdkJOWx2PJWfa_ap2HK7skWj64CI0fiKljH6mSGspcToK_r0gtrwQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwZSwn1fYLbZ0RlocPbEQGGof8nzeMOLGCNmfS93vV36mnyz7ZDN0nAOs6EGOnQHKS2CQ/exec";
 
 /* Campi del form (solo proprietà della metafora; le misure stanno nel foglio dati_studio). */
 const MAIN = [
@@ -615,15 +615,28 @@ async function load(){
     const t = {}; for (const [k,v] of Object.entries(DEMO)){ const hs = [...new Set(v.flatMap(o => Object.keys(o)))]; t[k] = {headers:hs, rows:v.map(o => hs.map(h => o[h] ?? ""))}; }
     ingest(t); return render(true);
   }
+  // 1) mostra subito l'ultima copia salvata nel browser (se c'è), 2) intanto scarica i dati freschi e aggiorna
+  const CK = "mdCache1";
+  let shown = false, cachedTxt = "";
+  try{
+    cachedTxt = localStorage.getItem(CK) || "";
+    if (cachedTxt){ const j0 = JSON.parse(cachedTxt); if (j0.ok && j0.tables){ ingest(j0.tables); render(true); shown = true; } }
+  }catch(_){ shown = false; }
   try{
     const r = await fetch(API_URL);
-    const j = await r.json();
+    const txt = await r.text();
+    const j = JSON.parse(txt);
     if (!j.ok) throw new Error(j.error || "Errore API");
-    if (j.tables) ingest(j.tables);
+    if (j.tables){
+      try{ localStorage.setItem(CK, txt); }catch(_){}
+      if (txt === cachedTxt && shown) return;          // niente di nuovo
+      ingest(j.tables);
+    }
     else { const hs = j.headers || Object.keys((j.rows||[{}])[0]||{}); ingest({metafore:{headers:hs, rows:(j.rows||[]).map(o => hs.map(h => o[h] ?? ""))}}); }
     render(true);
+    if (shown && section !== "meta") setSection(section);
   }catch(e){
-    $("list").replaceChildren(el("div",{class:"err"},"Impossibile caricare il dataset: "+e.message));
+    if (!shown) $("list").replaceChildren(el("div",{class:"err"},"Impossibile caricare il dataset: "+e.message));
   }
 }
 

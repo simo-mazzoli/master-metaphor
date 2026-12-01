@@ -131,11 +131,38 @@ function appendRows_(name, headers, rows) {
 const UNITA_H = ['id_unita', 'id_interpretazione', 'inizio', 'fine', 'testo', 'nota', 'metodo', 'data'];
 const ANN_H = ['id_unita', 'id_interpretazione', 'schema', 'piano', 'codice', 'metodo', 'confidenza', 'data'];
 
+/* Cache del JSON pubblico (a pezzi, il limite è 100 KB per chiave). Si svuota a ogni scrittura dal sito
+   e scade da sola dopo 5 minuti, così le modifiche fatte a mano nel Foglio compaiono comunque. */
+const CACHE_TTL = 300;
+function cacheGet_() {
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get('pub_n') || 0);
+  if (!n) return null;
+  const keys = []; for (let i = 0; i < n; i++) keys.push('pub_' + i);
+  const got = c.getAll(keys);
+  let s = ''; for (const k of keys) { if (got[k] == null) return null; s += got[k]; }
+  return s;
+}
+function cachePut_(s) {
+  const c = CacheService.getScriptCache(), size = 90000, put = {};
+  const n = Math.ceil(s.length / size);
+  for (let i = 0; i < n; i++) put['pub_' + i] = s.substr(i * size, size);
+  put.pub_n = String(n);
+  c.putAll(put, CACHE_TTL);
+}
+function cacheClear_() { try { CacheService.getScriptCache().remove('pub_n'); } catch (_) {} }
+
 function doGet() {
   try {
-    const tables = {};
-    READ_SHEETS.forEach(n => { tables[n] = table_(n); });
-    return json_({ ok: true, tables: tables });
+    let s = null;
+    try { s = cacheGet_(); } catch (_) {}
+    if (!s) {
+      const tables = {};
+      READ_SHEETS.forEach(n => { tables[n] = table_(n); });
+      s = JSON.stringify({ ok: true, tables: tables });
+      try { cachePut_(s); } catch (_) {}
+    }
+    return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }
@@ -263,6 +290,7 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
+    cacheClear_();
     try { lock.releaseLock(); } catch (_) {}
   }
 }
