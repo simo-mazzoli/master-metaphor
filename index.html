@@ -178,6 +178,46 @@
   table.fixed td.nw .pill{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:760px){ table.fixed{table-layout:auto} }
 
+  /* schemi di annotazione e annotazione */
+  .schbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}
+  .plane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px}
+  .plane h3{margin:0;font:600 1rem var(--serif)}
+  .plane .ph{display:flex;justify-content:space-between;gap:8px;align-items:start;margin-bottom:6px}
+  .plane .pd{color:var(--muted);font-size:.84rem}
+  .lnode{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:3px 6px;border-radius:8px}
+  .lnode:hover{background:var(--surface2)}
+  .lnode .lt{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap}
+  .lnode .ld{color:var(--muted);font-size:.8rem;grid-column:2/3}
+  .lnode .la{display:flex;gap:2px;opacity:.35}
+  .lnode:hover .la,.lnode:focus-within .la{opacity:1}
+  .la button{padding:1px 6px;font-size:.82rem;border-color:transparent;background:transparent;color:var(--muted)}
+  .la button:hover{background:var(--chip);color:var(--ink)}
+  .kids{margin-left:18px;border-left:2px solid var(--line);padding-left:6px}
+  .tg{border:1px solid var(--line2);border-radius:5px;padding:0 6px;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .annwrap{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:16px;align-items:start}
+  @media (max-width:860px){.annwrap{grid-template-columns:1fr}}
+  .qlist{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);max-height:78vh;overflow:auto}
+  .qi{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:.9rem}
+  .qi:hover{background:var(--surface2)} .qi.on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+  .qi .qm{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.78rem;margin-bottom:2px;flex-wrap:wrap}
+  .work{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;display:grid;gap:12px}
+  .atext{font:1.15rem/2.1 var(--serif);padding:10px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;user-select:text;cursor:text}
+  .seg{border-radius:3px}
+  .seg[data-n]::before{content:attr(data-n);font:700 .62rem var(--sans);vertical-align:super;margin-right:2px;color:var(--muted)}
+  .ucard{border:1px solid var(--line2);border-left:5px solid var(--c,var(--muted));border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+  .ucard .uh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ucard .ut{font-family:var(--serif);font-size:1.02rem}
+  .chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chiprow .tagc{cursor:pointer}
+  .dirty{color:var(--danger);font-size:.85rem}
+  .pickrow{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:8px;cursor:pointer}
+  .pickrow:hover{background:var(--surface2)} .pickrow.off{cursor:default;color:var(--muted);font-weight:600}
+  .pickrow input{accent-color:var(--accent)}
+  .pickrow .pd{color:var(--muted);font-size:.8rem}
+  .pickplane{margin:10px 0 4px;font-weight:600}
+  .legendnote{font-size:.8rem;color:var(--muted)}
+
   /* stato del tag e finestra di tagging */
   .badge{display:inline-block;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;border-radius:5px;padding:0 5px;line-height:1.55;
          color:#fff;border:none;background:var(--bc);white-space:nowrap}
@@ -260,6 +300,8 @@
       <span class="seg" id="tabs" role="tablist" aria-label="Sezione" style="margin-top:10px">
         <button id="tabM" type="button" role="tab" aria-pressed="true">Metafore</button>
         <button id="tabI" type="button" role="tab" aria-pressed="false">Interpretazioni</button>
+        <button id="tabA" type="button" role="tab" aria-pressed="false">Annotazione</button>
+        <button id="tabS" type="button" role="tab" aria-pressed="false">Schemi</button>
       </span>
     </div>
     <div class="stats" id="stats" aria-live="polite"></div>
@@ -333,6 +375,12 @@
   <main><div class="wrap"><div id="listI"></div></div></main>
 </div>
 
+<div id="secAnn" hidden><main><div class="wrap"><div id="annRoot"></div></div></main></div>
+<div id="secSch" hidden><main><div class="wrap"><div id="schRoot"></div></div></main></div>
+
+<dialog id="dlgEdit"></dialog>
+<dialog id="dlgPick"></dialog>
+<dialog id="dlgPw"></dialog>
 <dialog id="dlgDetail"></dialog>
 <dialog id="dlgLegend"></dialog>
 <dialog id="dlgTag"></dialog>
@@ -453,6 +501,17 @@ const DEMO = {
     {campo:"studi",valore:"xprag2026",etichetta:"XPrag.it 2026",colore:"#9b5de5",descrizione:"Mazzoli, Suozzi & Lebani (2026).",esempio:""}])
 };
 
+/* schemi di esempio per la modalità demo */
+DEMO.schemi = [
+  {schema:"C_strati",piano:"L1 Mossa",genitore:"",codice:"C101",etichetta:"Attribuzione di proprietà",descrizione:"Dice com'è il target.",esempi:"organizzazione tentacolare",casi_limite:"",colore:"#1d6fb8",selezionabile:"sì",ordine:"1"},
+  {schema:"C_strati",piano:"L1 Mossa",genitore:"C101",codice:"C101a",etichetta:"Quantità",descrizione:"Dice quanto.",esempi:"pochi soldi",casi_limite:"",colore:"#6a5acd",selezionabile:"sì",ordine:"2"},
+  {schema:"C_strati",piano:"L1 Mossa",genitore:"",codice:"C106",etichetta:"Valutazione",descrizione:"Giudizio sul target.",esempi:"inadeguati",casi_limite:"",colore:"#b3392f",selezionabile:"sì",ordine:"3"},
+  {schema:"C_strati",piano:"L3 Polarità",genitore:"",codice:"C301",etichetta:"Positiva",descrizione:"",esempi:"",casi_limite:"",colore:"#2f7d5b",selezionabile:"sì",ordine:"4"},
+  {schema:"C_strati",piano:"L3 Polarità",genitore:"",codice:"C302",etichetta:"Negativa",descrizione:"",esempi:"",casi_limite:"",colore:"#b3392f",selezionabile:"sì",ordine:"5"}];
+DEMO.piani = [
+  {schema:"C_strati",piano:"L1 Mossa",descrizione:"Che cosa fa l'idea.",selezione:"più",ordine:"1"},
+  {schema:"C_strati",piano:"L3 Polarità",descrizione:"Favorevole o sfavorevole.",selezione:"una",ordine:"2"}];
+
 /* ===== STATO ===== */
 const $ = id => document.getElementById(id);
 let rows = [], entries = [], rowById = {}, studi = {}, byMeta = {}, LEG = {}, LEGLIST = [], measureKeys = [];
@@ -513,6 +572,8 @@ function ingest(tables){
   LEG = {}; LEGLIST = objects(tables.legenda || {headers:[],rows:[]});
   if (!LEGLIST.length) LEGLIST = FALLBACK_LEGEND.slice();
   LEGLIST.forEach(l => { (LEG[l.campo] ||= {})[l.valore] = l; });
+  schemiRows = objects(tables.schemi || {headers:[],rows:[]}); pianiRows = objects(tables.piani || {headers:[],rows:[]});
+  buildSchemes();
   buildEntries();
 }
 
@@ -780,6 +841,21 @@ function render(refresh){
   }
 }
 function renderStats(){
+  if (section === "sch"){
+    $("stats").replaceChildren(
+      el("div",{}, el("b",{}, String(SCHEMES.length)), "schemi"),
+      el("div",{}, el("b",{}, String(SCHEMES.reduce((n, s) => n + s.planes.length, 0))), "piani"),
+      el("div",{}, el("b",{}, String(schemiRows.filter(isSelLabel).length)), "etichette"));
+    return;
+  }
+  if (section === "ann" && interps){
+    const done = Object.keys(annotByInterp).filter(id => annotByInterp[id].manuale && annotByInterp[id].manuale.length).length;
+    $("stats").replaceChildren(
+      el("div",{}, el("b",{}, String(done)), "interpretazioni annotate"),
+      el("div",{}, el("b",{}, String(interps.length)), "da annotare in tutto"),
+      el("div",{}, el("b",{}, String(Object.values(annotByInterp).reduce((n, a) => n + (a.manuale ? a.manuale.length : 0), 0))), "predicati"));
+    return;
+  }
   if (section === "int" && interps){
     const cov = new Set(interps.map(i => i.id_metafora)), st = new Set(interps.map(i => i.id_studio));
     $("stats").replaceChildren(
@@ -1033,6 +1109,7 @@ function openDetail(r){
   const retag = el("button",{type:"button"},"Cambia gruppo"); retag.addEventListener("click", () => { d.close(); openTag("singola", underlying(r).map(x => x.id)); });
   const nInt = interps ? interps.filter(i => underlying(r).some(u => u.id === i.id_metafora)).length : null;
   const ints = el("button",{type:"button"}, "Interpretazioni" + (nInt !== null ? " ("+nInt+")" : "")); ints.addEventListener("click", () => { d.close(); showInterpsFor(underlying(r).map(u => u.id)); });
+  const annB = el("button",{type:"button"}, "Annota"); annB.addEventListener("click", () => { d.close(); annMeta = underlying(r).map(u => u.id); annSel = null; annDraft = null; annPage = 1; annFilter = "tutte"; setSection("ann"); });
   const gs = splitIds(r.gruppo_sintattico).map(code => leg("gruppo_sintattico", code)).filter(Boolean);
   const props = el("dl",{class:"props"});
   ["vehicle","forma_nel_testo","tenor","gruppo_sintattico","pattern","valenza","classe_lessicale","dominio_sorgente","dominio_target","tag_usas","lingua","fonte","note","data_inserimento"].forEach(k => {
@@ -1072,7 +1149,7 @@ function openDetail(r){
         return el("div",{class:"study"}, el("div",{class:"row"}, el("b",{}, "#"+v.id), groupPill(v), splitIds(v.studi).map(s => legPill("studi", s)), el("span",{class:"gsp"}), b1, b2));
       })) : "",
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
-    el("div",{class:"actions"}, ints, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
+    el("div",{class:"actions"}, ints, annB, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
   if (!d.open) d.showModal();
 }
 function step(delta){
@@ -1284,6 +1361,7 @@ async function loadInterps(token){
     interps = objects(j.table);
   }
   interps.forEach(i => { i._r = rowById[i.id_metafora] || null; });
+  await loadAnnot(token);
 }
 function interpParts(i){
   const p = (byMeta[i.id_metafora] || []).find(d => d.campo === "prompt" && d.id_studio === i.id_studio && (!i.variante || !d.variante || d.variante === i.variante));
@@ -1337,20 +1415,21 @@ function interpItems(){
   });
   return out;
 }
-function showUnlock(msg){
+function showUnlock(msg, target = $("listI"), after = () => drawInt()){
   const tok = el("input",{type:"password", autocomplete:"off", placeholder:"Password di scrittura", "aria-label":"Password"});
   try{ tok.value = localStorage.getItem("mdTok") || ""; }catch(_){}
   const m = el("div",{class:"msg", role:"status"}, msg || "");
   const f = el("form",{class:"unlock"},
-    el("h2",{}, "Interpretazioni riservate"),
-    el("p",{class:"kv"}, "Le interpretazioni dei partecipanti non sono nella parte pubblica del sito: per aprirle serve la stessa password usata per modificare il dataset."),
+    el("h2",{}, "Parte riservata"),
+    el("p",{class:"kv"}, "Le interpretazioni dei partecipanti e le annotazioni non sono nella parte pubblica del sito: per aprirle serve la stessa password usata per modificare il dataset."),
     tok, m, el("div",{class:"actions", style:"justify-content:flex-start"}, el("button",{type:"submit", class:"primary"}, "Sblocca")));
   f.addEventListener("submit", async ev => {
     ev.preventDefault(); m.textContent = "Verifica…";
-    try{ await loadInterps(tok.value); try{ localStorage.setItem("mdTok", tok.value); }catch(_){} iErr = ""; renderStats(); drawInt(); }
+    try{ await loadInterps(tok.value); try{ localStorage.setItem("mdTok", tok.value); }catch(_){} iErr = ""; renderStats(); after(); }
     catch(e){ m.textContent = "Errore: " + e.message; }
   });
-  $("listI").replaceChildren(f); $("countI").textContent = ""; $("chipsI").replaceChildren();
+  target.replaceChildren(f);
+  if (target === $("listI")){ $("countI").textContent = ""; $("chipsI").replaceChildren(); }
   tok.focus();
 }
 async function renderInt(){
@@ -1416,16 +1495,453 @@ function exportInterpCsv(){
   document.body.append(a); a.click(); a.remove();
 }
 function updateTb(){ const t = section === "meta" ? $("toolbar") : $("toolbarI"); document.documentElement.style.setProperty("--tb", t.offsetHeight + "px"); }
+const SECTIONS = {meta:["secMeta","tabM","Metafore"], int:["secInt","tabI","Interpretazioni"], ann:["secAnn","tabA","Annotazione"], sch:["secSch","tabS","Schemi"]};
 function setSection(s){
+  if (!SECTIONS[s]) s = "meta";
   section = s; save_("mdSection", s); closeColPop();
-  $("secMeta").hidden = s !== "meta"; $("secInt").hidden = s !== "int";
-  $("tabM").setAttribute("aria-pressed", String(s === "meta")); $("tabI").setAttribute("aria-pressed", String(s === "int"));
-  $("h1").textContent = s === "meta" ? "Metafore" : "Interpretazioni";
+  Object.entries(SECTIONS).forEach(([k, [sec, tab]]) => { $(sec).hidden = k !== s; $(tab).setAttribute("aria-pressed", String(k === s)); });
+  $("h1").textContent = SECTIONS[s][2];
   renderStats(); updateTb();
-  if (s === "int") renderInt(); else render(false);
+  if (s === "int") renderInt(); else if (s === "ann") drawAnn(); else if (s === "sch") drawSchemi(); else render(false);
   window.scrollTo(0, 0);
 }
 function showInterpsFor(ids){ iMeta = ids; ictx.hf = {}; iPage = 1; $("qi").value = ""; setSection("int"); }
+
+/* ===== SCHEMI DI ANNOTAZIONE: modello (schema → piani coordinati → etichette gerarchiche) ===== */
+let schemiRows = [], pianiRows = [], LABEL = {}, CHILDREN = {}, SCHEMES = [];
+let annotByInterp = {}, annSel = null, annDraft = null, annSchemes = store("mdAnnSch", null), annFilter = store("mdAnnF", "da"), annQ = "", annMeta = null, annPage = 1, schSel = store("mdSch", "");
+const isSelLabel = l => String(l.selezionabile || "sì").trim().toLowerCase() !== "no";
+const isSingle = p => /^un/i.test(String(p.sel || ""));
+const schLabel = n => String(n).replace(/_/g, " ");
+const lord = c => Number(LABEL[c]?.ordine) || 0;
+function buildSchemes(){
+  LABEL = {}; CHILDREN = {};
+  schemiRows.forEach(l => { LABEL[l.codice] = l; });
+  schemiRows.forEach(l => { if (l.genitore && LABEL[l.genitore]) (CHILDREN[l.genitore] ||= []).push(l.codice); });
+  Object.values(CHILDREN).forEach(a => a.sort((x, y) => lord(x) - lord(y)));
+  const names = [...new Set([...schemiRows.map(l => l.schema), ...pianiRows.map(p => p.schema)])].filter(Boolean);
+  SCHEMES = names.map(n => {
+    const pn = [...new Set([...pianiRows.filter(p => p.schema === n).map(p => p.piano), ...schemiRows.filter(l => l.schema === n).map(l => l.piano)])].filter(Boolean);
+    const planes = pn.map(p => {
+      const info = pianiRows.find(x => x.schema === n && x.piano === p) || {};
+      const roots = schemiRows.filter(l => l.schema === n && l.piano === p && (!l.genitore || !LABEL[l.genitore] || LABEL[l.genitore].piano !== p)).map(l => l.codice).sort((x, y) => lord(x) - lord(y));
+      return {name:p, desc:info.descrizione || "", sel:info.selezione || "più", ord:Number(info.ordine) || 0, roots};
+    }).sort((a, b) => a.ord - b.ord);
+    return {name:n, planes};
+  });
+}
+function descendants(code){ const out = []; (CHILDREN[code] || []).forEach(c => { out.push(c, ...descendants(c)); }); return out; }
+const labelColor = c => (LABEL[c] && isHex(LABEL[c].colore)) ? LABEL[c].colore : null;
+const labelText = c => c + (LABEL[c] ? " · " + LABEL[c].etichetta : "");
+const mini = (t, title, fn) => { const b = el("button",{type:"button", title, "aria-label":title}, t); b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
+
+/* password per scrivere (la stessa delle modifiche) */
+function askPassword(msg){
+  return new Promise(res => {
+    const d = $("dlgPw");
+    const tok = el("input",{type:"password", autocomplete:"off", placeholder:"Password di scrittura", "aria-label":"Password"});
+    const ok = el("button",{type:"submit", class:"primary"}, "Conferma"), no = el("button",{type:"button"}, "Annulla");
+    const f = el("form",{}, el("h2",{}, "Password di scrittura"), el("p",{class:"hint"}, msg || "Serve per salvare le modifiche."), tok, el("div",{class:"actions"}, no, ok));
+    let done = false;
+    f.addEventListener("submit", e => { e.preventDefault(); done = true; d.close(); res(tok.value.trim() || null); });
+    no.addEventListener("click", () => d.close());
+    d.addEventListener("close", () => { if (!done) res(null); }, {once:true});
+    d.replaceChildren(f); d.showModal(); tok.focus();
+  });
+}
+async function writeApi(action, record){
+  if (!API_URL) return {ok:true, demo:true};
+  for (let tries = 0; tries < 2; tries++){
+    let token = ""; try{ token = tries ? "" : (localStorage.getItem("mdTok") || ""); }catch(_){}
+    if (!token) token = await askPassword(tries ? "Password non valida: riprova." : "");
+    if (!token) throw new Error("Operazione annullata");
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, token, record})});
+    const j = await r.json();
+    if (j.ok){ try{ localStorage.setItem("mdTok", token); }catch(_){} return j; }
+    if (j.error === "Token non valido"){ try{ localStorage.removeItem("mdTok"); }catch(_){} continue; }
+    throw new Error(friendly(j.error || "Errore"));
+  }
+  throw new Error("Password non valida");
+}
+
+/* ===== EDITOR DEGLI SCHEMI ===== */
+function suggestCode(schema){
+  const m = {};
+  schemiRows.filter(l => l.schema === schema).forEach(l => { const x = /^([A-Za-z_]*?)(\d+)$/.exec(l.codice); if (x) (m[x[1]] ||= []).push(x[2]); });
+  let best = null; for (const p in m) if (best === null || m[p].length > m[best].length) best = p;
+  if (best === null) return String(schema).charAt(0).toUpperCase() + "01";
+  const w = Math.max(...m[best].map(s => s.length)); let n = Math.max(...m[best].map(Number)) + 1, c;
+  do { c = best + String(n).padStart(w, "0"); n++; } while (LABEL[c]);
+  return c;
+}
+function nodeView(code){
+  const l = LABEL[code], kids = CHILDREN[code] || [];
+  const acts = el("span",{class:"la"},
+    mini("＋", "Aggiungi una sotto-etichetta", () => openLabelEditor(null, {schema:l.schema, piano:l.piano, genitore:code})),
+    mini("↑", "Sposta su", () => moveLabel(code, -1)), mini("↓", "Sposta giù", () => moveLabel(code, 1)),
+    mini("✎", "Modifica", () => openLabelEditor(l)), mini("🗑", "Elimina", () => delLabel(code)));
+  const row = el("div",{class:"lnode"},
+    tagc(code, labelColor(code)),
+    el("span",{class:"lt"}, el("b",{}, l.etichetta), isSelLabel(l) ? "" : el("span",{class:"tg"}, "gruppo")),
+    acts, l.descrizione ? el("span",{class:"ld"}, l.descrizione) : "");
+  return el("div",{}, row, kids.length ? el("div",{class:"kids"}, ...kids.map(nodeView)) : "");
+}
+function drawSchemi(){
+  const root = $("schRoot");
+  const newBtn = el("button",{type:"button", class:"primary"}, "+ Nuovo schema"); newBtn.addEventListener("click", () => openSchemeEditor());
+  if (!SCHEMES.length){ root.replaceChildren(el("div",{class:"empty"}, "Nessuno schema ancora.", el("div",{}, newBtn))); return; }
+  if (!SCHEMES.find(s => s.name === schSel)) schSel = SCHEMES[0].name;
+  const sc = SCHEMES.find(s => s.name === schSel);
+  const seg = el("span",{class:"seg", role:"tablist"}, ...SCHEMES.map(s => { const b = el("button",{type:"button", "aria-pressed":String(s.name === schSel)}, schLabel(s.name)); b.addEventListener("click", () => { schSel = s.name; save_("mdSch", schSel); drawSchemi(); }); return b; }));
+  const addPlane = el("button",{type:"button"}, "+ Piano"); addPlane.addEventListener("click", () => openPlaneEditor(null, sc.name));
+  const delScheme = el("button",{type:"button", class:"ghost"}, "elimina schema"); delScheme.addEventListener("click", () => delSchemeFn(sc));
+  const nLab = schemiRows.filter(l => l.schema === sc.name).length;
+  const planes = sc.planes.map(p => {
+    const addRoot = el("button",{type:"button"}, "+ etichetta"); addRoot.addEventListener("click", () => openLabelEditor(null, {schema:sc.name, piano:p.name, genitore:""}));
+    return el("section",{class:"plane"},
+      el("div",{class:"ph"}, el("div",{}, el("h3",{}, p.name), el("div",{class:"pd"}, (p.desc ? p.desc + " · " : "") + (isSingle(p) ? "una sola etichetta per predicato" : "più etichette per predicato"))),
+        el("span",{class:"row"}, mini("✎", "Modifica il piano", () => openPlaneEditor(p, sc.name)), mini("🗑", "Elimina il piano", () => delPlaneFn(sc.name, p)))),
+      ...(p.roots.length ? p.roots.map(nodeView) : [el("div",{class:"kv"}, "Nessuna etichetta in questo piano.")]),
+      el("div",{style:"margin-top:8px"}, addRoot));
+  });
+  root.replaceChildren(
+    el("div",{class:"schbar"}, seg, newBtn, addPlane, delScheme),
+    el("p",{class:"hint", style:"margin:-4px 0 12px"}, "Un piano è un asse di classificazione indipendente: un predicato può avere etichette su tutti i piani dello schema. Dentro un piano le etichette si organizzano ad albero. " + nLab + " righe nel foglio «schemi»."),
+    el("div",{class:"planes"}, ...planes));
+}
+async function moveLabel(code, dir){
+  const l = LABEL[code];
+  const sibs = schemiRows.filter(x => x.schema === l.schema && x.piano === l.piano && (x.genitore || "") === (l.genitore || "")).sort((a, b) => (Number(a.ordine) || 0) - (Number(b.ordine) || 0));
+  const i = sibs.findIndex(x => x.codice === code), j = i + dir; if (j < 0 || j >= sibs.length) return;
+  [sibs[i], sibs[j]] = [sibs[j], sibs[i]];
+  try{
+    for (let k = 0; k < sibs.length; k++){
+      const o = k + 1; if (Number(sibs[k].ordine) !== o){ await writeApi("schema_etichetta", {schema:sibs[k].schema, codice:sibs[k].codice, ordine:o}); sibs[k].ordine = String(o); }
+    }
+    buildSchemes(); drawSchemi();
+  }catch(e){ alert(e.message); buildSchemes(); drawSchemi(); }
+}
+async function delLabel(code){
+  if (!confirm("Eliminare l'etichetta «" + labelText(code) + "»?")) return;
+  try{ await writeApi("schema_elimina", {codice:code}); schemiRows = schemiRows.filter(l => l.codice !== code); buildSchemes(); drawSchemi(); renderStats(); }
+  catch(e){ alert(e.message); }
+}
+async function delPlaneFn(schema, p){
+  if (!confirm("Eliminare il piano «" + p.name + "»?")) return;
+  try{ await writeApi("piano_elimina", {schema, piano:p.name}); pianiRows = pianiRows.filter(x => !(x.schema === schema && x.piano === p.name)); buildSchemes(); drawSchemi(); renderStats(); }
+  catch(e){ alert(e.message); }
+}
+async function delSchemeFn(sc){
+  if (schemiRows.some(l => l.schema === sc.name)) { alert("Lo schema contiene ancora etichette: eliminale prima."); return; }
+  if (!confirm("Eliminare lo schema «" + schLabel(sc.name) + "» e i suoi piani vuoti?")) return;
+  try{ for (const p of sc.planes) await writeApi("piano_elimina", {schema:sc.name, piano:p.name}); pianiRows = pianiRows.filter(x => x.schema !== sc.name); buildSchemes(); drawSchemi(); renderStats(); }
+  catch(e){ alert(e.message); }
+}
+function editorShell(title, fields, onSave){
+  const d = $("dlgEdit"), msg = el("div",{class:"msg", role:"status"});
+  const save = el("button",{type:"submit", class:"primary"}, "Salva"), cancel = el("button",{type:"button"}, "Annulla");
+  cancel.addEventListener("click", () => d.close());
+  const f = el("form",{}, el("h2",{}, title), ...fields, msg, el("div",{class:"actions"}, cancel, save));
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault(); save.disabled = true; msg.textContent = "Salvataggio…";
+    try{ await onSave(); d.close(); }catch(e){ msg.textContent = "Errore: " + e.message; }finally{ save.disabled = false; }
+  });
+  d.replaceChildren(f); d.showModal();
+  return f;
+}
+const lab = (t, input) => el("label",{class:"f"}, t, input);
+function openSchemeEditor(){
+  const name = el("input",{type:"text", placeholder:"es. D_proposizioni", required:""}), plane = el("input",{type:"text", placeholder:"es. Tipo di contenuto", required:""});
+  editorShell("Nuovo schema", [lab("Nome dello schema", name), lab("Primo piano", plane), el("p",{class:"hint"}, "Dopo averlo creato potrai aggiungere altri piani ed etichette.")], async () => {
+    const n = name.value.trim().replace(/\s+/g, "_"), p = plane.value.trim();
+    if (!n || !p) throw new Error("Servono nome e primo piano");
+    if (SCHEMES.some(s => s.name === n)) throw new Error("Esiste già uno schema con questo nome");
+    await writeApi("piano_salva", {schema:n, piano:p, descrizione:"", selezione:"più", ordine:1});
+    pianiRows.push({schema:n, piano:p, descrizione:"", selezione:"più", ordine:"1"});
+    buildSchemes(); schSel = n; save_("mdSch", n); drawSchemi(); renderStats();
+  });
+}
+function openPlaneEditor(p, schema){
+  const isNew = !p;
+  const name = el("input",{type:"text", value:p ? p.name : "", required:""}), desc = el("textarea",{rows:"2"}, p ? p.desc : ""),
+        sel = el("select",{}, el("option",{value:"più"}, "più etichette per predicato"), el("option",{value:"una"}, "una sola etichetta per predicato"));
+  sel.value = p && isSingle(p) ? "una" : "più";
+  const ord = el("input",{type:"number", value:p ? p.ord : (SCHEMES.find(s => s.name === schema)?.planes.length || 0) + 1});
+  editorShell(isNew ? "Nuovo piano" : "Modifica piano", [lab("Nome del piano", name), lab("Descrizione", desc), lab("Selezione", sel), lab("Posizione", ord)], async () => {
+    const n = name.value.trim(); if (!n) throw new Error("Nome vuoto");
+    const rec = {schema, piano:n, descrizione:desc.value.trim(), selezione:sel.value, ordine:Number(ord.value) || 1};
+    if (!isNew && n !== p.name){
+      await writeApi("piano_rinomina", {schema, da:p.name, a:n});
+      schemiRows.filter(l => l.schema === schema && l.piano === p.name).forEach(l => { l.piano = n; });
+      pianiRows.filter(x => x.schema === schema && x.piano === p.name).forEach(x => { x.piano = n; });
+    }
+    await writeApi("piano_salva", rec);
+    const ex = pianiRows.find(x => x.schema === schema && x.piano === n);
+    if (ex) Object.assign(ex, {descrizione:rec.descrizione, selezione:rec.selezione, ordine:String(rec.ordine)}); else pianiRows.push({schema, piano:n, descrizione:rec.descrizione, selezione:rec.selezione, ordine:String(rec.ordine)});
+    buildSchemes(); drawSchemi();
+  });
+}
+function openLabelEditor(label, preset){
+  const isNew = !label;
+  const l = label || {schema:preset.schema, piano:preset.piano, genitore:preset.genitore || "", codice:suggestCode(preset.schema), etichetta:"", descrizione:"", esempi:"", casi_limite:"", colore:"", selezionabile:"sì", ordine:""};
+  const sc = SCHEMES.find(s => s.name === l.schema);
+  const code = el("input",{type:"text", value:l.codice, required:""}); if (!isNew) code.disabled = true;
+  const name = el("input",{type:"text", value:l.etichetta, required:""});
+  const planeSel = el("select",{}, ...sc.planes.map(p => el("option",{value:p.name}, p.name))); planeSel.value = l.piano;
+  const parentSel = el("select",{});
+  const fillParents = () => {
+    const banned = new Set(isNew ? [] : [l.codice, ...descendants(l.codice)]);
+    const opts = [el("option",{value:""}, "(nessuno: etichetta di primo livello)")];
+    const walk = (c, d) => { if (banned.has(c)) return; opts.push(el("option",{value:c}, "— ".repeat(d) + labelText(c))); (CHILDREN[c] || []).forEach(k => walk(k, d + 1)); };
+    schemiRows.filter(x => x.schema === l.schema && x.piano === planeSel.value && (!x.genitore || !LABEL[x.genitore] || LABEL[x.genitore].piano !== planeSel.value)).sort((a, b) => lord(a.codice) - lord(b.codice)).forEach(x => walk(x.codice, 0));
+    parentSel.replaceChildren(...opts); parentSel.value = banned.has(l.genitore) ? "" : (l.genitore || "");
+    if (parentSel.value !== (l.genitore || "") && planeSel.value !== l.piano) parentSel.value = "";
+  };
+  fillParents(); planeSel.addEventListener("change", () => { l.genitore = ""; fillParents(); });
+  const desc = el("textarea",{rows:"2"}, l.descrizione), ex = el("textarea",{rows:"2"}, l.esempi), edge = el("textarea",{rows:"2"}, l.casi_limite);
+  const colInit = isHex(l.colore) ? l.colore : (labelColor(l.genitore) || "#1d6fb8");
+  const color = el("input",{type:"color", value:colInit}), selOn = el("input",{type:"checkbox"}); selOn.checked = isSelLabel(l);
+  const ord = el("input",{type:"number", value:l.ordine});
+  editorShell(isNew ? "Nuova etichetta" : "Modifica etichetta", [
+    el("div",{class:"row2"}, lab("Codice", code), lab("Colore", color)),
+    lab("Etichetta", name),
+    el("div",{class:"row2"}, lab("Piano", planeSel), lab("Sotto-etichetta di", parentSel)),
+    lab("Descrizione", desc), lab("Esempi", ex), lab("Casi limite e regole di codifica", edge),
+    el("div",{class:"row2"}, el("label",{class:"f", style:"grid-auto-flow:column;justify-content:start;align-items:center;gap:8px"}, selOn, "selezionabile (togli la spunta per un'etichetta-gruppo)"), lab("Posizione", ord))
+  ], async () => {
+    const c = code.value.trim(), n = name.value.trim(); if (!c || !n) throw new Error("Servono codice ed etichetta");
+    if (isNew && LABEL[c]) throw new Error("Esiste già un'etichetta con il codice " + c);
+    const piano = planeSel.value, genitore = parentSel.value;
+    const sibs = schemiRows.filter(x => x.schema === l.schema && x.piano === piano && (x.genitore || "") === genitore);
+    const rec = {schema:l.schema, piano, genitore, codice:c, etichetta:n, descrizione:desc.value.trim(), esempi:ex.value.trim(), casi_limite:edge.value.trim(), colore:color.value, selezionabile:selOn.checked ? "sì" : "no",
+                 ordine:Number(ord.value) || (Math.max(0, ...sibs.map(x => Number(x.ordine) || 0)) + 1)};
+    await writeApi("schema_etichetta", rec);
+    const row = Object.assign(LABEL[c] || {}, rec, {ordine:String(rec.ordine)});
+    if (!schemiRows.includes(row)) schemiRows.push(row);
+    if (!isNew && piano !== l.piano){            // cambia piano anche ai discendenti
+      for (const k of descendants(c)){ await writeApi("schema_etichetta", {schema:l.schema, codice:k, piano}); LABEL[k].piano = piano; }
+    }
+    buildSchemes(); drawSchemi(); renderStats();
+  });
+}
+
+/* ===== ANNOTAZIONE DELLE INTERPRETAZIONI (più predicati per interpretazione) ===== */
+const UNIT_COL = ["#1d6fb8", "#b8531f", "#8e4ec6", "#2f8a4c", "#a23b72", "#8a6d1d", "#3b7a8a", "#b3392f"];
+const unitCol = i => UNIT_COL[i % UNIT_COL.length];
+const hasManual = id => !!(annotByInterp[id] && annotByInterp[id].manuale && annotByInterp[id].manuale.length);
+const annText = i => { const p = interpParts(i); return p ? p[1] : String(i.testo || ""); };
+async function loadAnnot(token){
+  annotByInterp = {}; annotErr = "";
+  if (!API_URL) return;
+  try{
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"annotazioni", token})});
+    const j = await r.json();
+    if (!j.ok || !j.unita) throw new Error(friendly(j.error || "Azione sconosciuta"));
+    const U = objects(j.unita), A = objects(j.annotazioni), byU = {};
+    A.forEach(a => (byU[a.id_unita] ||= []).push({schema:a.schema, piano:a.piano, codice:a.codice, confidenza:a.confidenza}));
+    U.forEach(u => { const m = u.metodo || "manuale"; const o = (annotByInterp[u.id_interpretazione] ||= {}); (o[m] ||= []).push({inizio:Number(u.inizio) || 0, fine:Number(u.fine) || 0, testo:u.testo, nota:u.nota || "", etichette:byU[u.id_unita] || []}); });
+    Object.values(annotByInterp).forEach(o => Object.values(o).forEach(a => a.sort((x, y) => x.inizio - y.inizio)));
+  }catch(e){ annotErr = e.message; }
+}
+let annotErr = "";
+function annItems(){
+  const q = norm(annQ);
+  return (interps || []).filter(i => (!annMeta || annMeta.includes(i.id_metafora))
+    && (annFilter === "tutte" || (annFilter === "da" ? !hasManual(i.id_interpretazione) : hasManual(i.id_interpretazione)))
+    && (!q || norm((i.testo || "") + " " + (i._r?.vehicle || "") + " " + (i._r?.metafora || "")).includes(q)))
+    .sort((a, b) => (Number(a.id_metafora) - Number(b.id_metafora)) || String(a.id_interpretazione).localeCompare(String(b.id_interpretazione), undefined, {numeric:true}));
+}
+async function drawAnn(){
+  const root = $("annRoot");
+  if (!interps){
+    let tok = ""; try{ tok = localStorage.getItem("mdTok") || ""; }catch(_){}
+    if (tok || !API_URL){ root.replaceChildren(el("div",{class:"empty"}, "Caricamento…")); try{ await loadInterps(tok); renderStats(); }catch(e){ iErr = e.message; } }
+    if (!interps){ showUnlock(iErr ? "Errore: " + iErr : "", root, () => drawAnn()); return; }
+  }
+  if (!SCHEMES.length){ root.replaceChildren(el("div",{class:"empty"}, "Non ci sono schemi: creane uno nella sezione Schemi.")); return; }
+  if (!annSchemes) annSchemes = SCHEMES.map(s => s.name);
+  const f = el("select",{"aria-label":"Quali interpretazioni"}, el("option",{value:"da"}, "da annotare"), el("option",{value:"fatte"}, "già annotate"), el("option",{value:"tutte"}, "tutte"));
+  f.value = annFilter; f.addEventListener("change", () => { annFilter = f.value; save_("mdAnnF", annFilter); annPage = 1; drawQueue(); });
+  const q = el("input",{type:"search", placeholder:"Cerca testo o vehicle", value:annQ, "aria-label":"Cerca"}); q.addEventListener("input", () => { annQ = q.value; annPage = 1; drawQueue(); });
+  root.replaceChildren(
+    annotErr ? el("div",{class:"demo"}, "Le annotazioni salvate non si possono leggere: " + annotErr + " (puoi comunque annotare; verifica di aver ridistribuito lo script).") : "",
+    el("div",{class:"annwrap"},
+      el("div",{}, el("div",{class:"bar", style:"margin-bottom:8px"}, f, q), el("div",{id:"annChips", class:"chips"}), el("div",{class:"meta", id:"annCount", style:"margin:6px 0"}), el("div",{class:"qlist", id:"annQ"})),
+      el("div",{id:"annWork"})));
+  drawQueue(); drawWork();
+}
+function drawQueue(){
+  const items = annItems(), box = $("annQ"); if (!box) return;
+  $("annCount").textContent = items.length + " interpretazioni";
+  const chips = []; if (annMeta){ const x = el("button",{type:"button","aria-label":"Rimuovi filtro"}, "×"); x.addEventListener("click", () => { annMeta = null; drawQueue(); }); chips.push(el("span",{class:"chip"}, "Metafora: " + (rowById[annMeta[0]]?.vehicle || "") + " (#" + annMeta.join(", #") + ")", x)); }
+  $("annChips").replaceChildren(...chips);
+  const shown = items.slice(0, annPage * 150);
+  box.replaceChildren(...shown.map(i => {
+    const n = (annotByInterp[i.id_interpretazione]?.manuale || []).length;
+    const d = el("div",{class:"qi" + (annSel === i.id_interpretazione ? " on" : ""), tabindex:"0"},
+      el("div",{class:"qm"}, i._r?.vehicle ? tagc(i._r.vehicle, vehColorOf(i._r)) : "", i.id_studio ? tagc(leg("studi", i.id_studio)?.etichetta || i.id_studio, colorOf("studi", i.id_studio)) : "", n ? el("span",{}, "✓ " + n + (n === 1 ? " predicato" : " predicati")) : el("span",{}, "da annotare")),
+      el("div",{}, annText(i)));
+    d.addEventListener("click", () => selectInterp(i.id_interpretazione)); d.addEventListener("keydown", e => { if (e.key === "Enter") selectInterp(i.id_interpretazione); });
+    return d;
+  }), items.length > shown.length ? (() => { const b = el("button",{type:"button", style:"margin:10px"}, "Mostra altre"); b.addEventListener("click", () => { annPage++; drawQueue(); }); return el("div",{}, b); })() : "");
+}
+function selectInterp(id){
+  if (annDraft && annDraft.dirty && annDraft.id !== id && !confirm("Ci sono modifiche non salvate a questa interpretazione. Continuare senza salvare?")) return;
+  annSel = id; annDraft = null; drawQueue(); drawWork();
+}
+function newDraft(i){
+  const saved = (annotByInterp[i.id_interpretazione]?.manuale || []).map(u => JSON.parse(JSON.stringify(u)));
+  return {id:i.id_interpretazione, testo:annText(i), unita:saved, dirty:false};
+}
+const markDirty = () => { if (annDraft){ annDraft.dirty = true; const s = $("annState"); if (s) s.textContent = "modifiche non salvate"; } };
+function selOffsets(box){
+  const sel = window.getSelection(); if (!sel || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0); if (r.collapsed || !box.contains(r.startContainer) || !box.contains(r.endContainer)) return null;
+  const pre = document.createRange(); pre.selectNodeContents(box); pre.setEnd(r.startContainer, r.startOffset);
+  const a = pre.toString().length; return [a, a + r.toString().length];
+}
+function renderAText(box, text, units){
+  const pts = new Set([0, text.length]); units.forEach(u => { pts.add(u.inizio); pts.add(u.fine); });
+  const P = [...pts].filter(p => p >= 0 && p <= text.length).sort((a, b) => a - b);
+  box.replaceChildren();
+  for (let k = 0; k < P.length - 1; k++){
+    const a = P[k], b = P[k + 1]; if (a === b) continue;
+    const cov = units.map((u, i) => [u, i]).filter(([u]) => u.inizio <= a && u.fine >= b);
+    const span = el("span",{class:"seg"}, text.slice(a, b));
+    if (cov.length){
+      const c = unitCol(cov[0][1]); span.style.background = "color-mix(in srgb," + c + " 24%,transparent)"; span.style.boxShadow = "inset 0 -2px 0 " + c;
+      span.title = cov.map(([u, i]) => (i + 1) + ": " + u.testo).join(" | ");
+      const st = cov.filter(([u]) => u.inizio === a); if (st.length) span.dataset.n = st.map(([, i]) => i + 1).join(",");
+    }
+    box.append(span);
+  }
+}
+function proposeSplit(text){
+  const re = /[,;:.!?]+\s+|\s+(?:e|ed|ma|però|perché|poiché|mentre|cioè|ovvero|quindi|che|dove|quando)\s+/gi;
+  const spans = []; let start = 0, m;
+  while ((m = re.exec(text))){ spans.push([start, m.index]); start = m.index + m[0].length; }
+  spans.push([start, text.length]);
+  const clean = spans.map(([a, b]) => { while (a < b && /[\s,;:.]/.test(text[a])) a++; while (b > a && /[\s,;:.]/.test(text[b - 1])) b--; return [a, b]; }).filter(([a, b]) => b - a >= 3);
+  const out = [];
+  clean.forEach(([a, b]) => { const w = text.slice(a, b).trim().split(/\s+/).length; if (w < 2 && out.length) out[out.length - 1][1] = b; else out.push([a, b]); });
+  return out.map(([a, b]) => ({inizio:a, fine:b, testo:text.slice(a, b), nota:"", etichette:[]}));
+}
+function drawWork(){
+  const host = $("annWork"); if (!host) return;
+  const i = interps.find(x => x.id_interpretazione === annSel);
+  if (!i){ host.replaceChildren(el("div",{class:"empty"}, "Scegli un'interpretazione dall'elenco per annotarla.")); return; }
+  if (!annDraft || annDraft.id !== i.id_interpretazione) annDraft = newDraft(i);
+  const d = annDraft;
+  const chipsS = el("div",{class:"chiprow"}, el("span",{class:"kv"}, "Schemi attivi:"), ...SCHEMES.map(s => {
+    const on = annSchemes.includes(s.name);
+    const b = el("button",{type:"button", "aria-pressed":String(on), style: on ? "background:var(--accent);color:var(--accent-ink);border-color:var(--accent)" : ""}, schLabel(s.name));
+    b.addEventListener("click", () => { annSchemes = on ? annSchemes.filter(x => x !== s.name) : [...annSchemes, s.name]; save_("mdAnnSch", annSchemes); drawWork(); });
+    return b;
+  }));
+  const atext = el("div",{class:"atext", id:"atext", "aria-label":"Testo dell'interpretazione: seleziona una parte per creare un predicato"});
+  renderAText(atext, d.testo, d.unita);
+  const noFocus = b => { b.addEventListener("mousedown", e => e.preventDefault()); return b; };
+  const bAdd = noFocus(el("button",{type:"button", class:"primary"}, "＋ Predicato dalla selezione (P)")), bAll = noFocus(el("button",{type:"button"}, "Tutto il testo")),
+        bSplit = noFocus(el("button",{type:"button"}, "Proponi divisione")), bClear = noFocus(el("button",{type:"button", class:"ghost"}, "svuota"));
+  bAdd.addEventListener("click", addFromSelection);
+  bAll.addEventListener("click", () => { d.unita.push({inizio:0, fine:d.testo.length, testo:d.testo, nota:"", etichette:[]}); sortUnits(); markDirty(); drawWork(); });
+  bSplit.addEventListener("click", () => { if (d.unita.length && !confirm("Sostituire i predicati attuali con la divisione proposta?")) return; d.unita = proposeSplit(d.testo); markDirty(); drawWork(); });
+  bClear.addEventListener("click", () => { if (d.unita.length && !confirm("Eliminare tutti i predicati di questa interpretazione?")) return; d.unita = []; markDirty(); drawWork(); });
+  const ctx = i._r ? el("div",{class:"kv"}, el("span",{class:"txt"}, ...marked(i._r)), " ", tagc(i._r.vehicle, vehColorOf(i._r)), i.id_studio ? " " : "", i.id_studio ? tagc(leg("studi", i.id_studio)?.etichetta || i.id_studio, colorOf("studi", i.id_studio)) : "") : "";
+  const parts = interpParts(i);
+  const units = d.unita.map((u, k) => unitCard(u, k));
+  const state = el("span",{class:"dirty", id:"annState"}, d.dirty ? "modifiche non salvate" : "");
+  const save = el("button",{type:"button", class:"primary"}, "Salva"), saveNext = el("button",{type:"button"}, "Salva e avanti (Ctrl+Invio)");
+  save.addEventListener("click", () => annSave(false)); saveNext.addEventListener("click", () => annSave(true));
+  const items = annItems(), pos = items.findIndex(x => x.id_interpretazione === annSel);
+  const prev = el("button",{type:"button"}, "‹ Indietro"), next = el("button",{type:"button"}, "Avanti ›");
+  prev.disabled = pos <= 0; next.disabled = pos < 0 || pos >= items.length - 1;
+  prev.addEventListener("click", () => selectInterp(items[pos - 1].id_interpretazione)); next.addEventListener("click", () => selectInterp(items[pos + 1].id_interpretazione));
+  host.replaceChildren(el("div",{class:"work"},
+    el("div",{class:"row"}, el("b",{}, "Interpretazione " + i.id_interpretazione), el("span",{class:"kv"}, pos >= 0 ? (pos + 1) + " di " + items.length : "")),
+    ctx,
+    parts ? el("div",{class:"kv"}, "Annotare solo la parte completata dal partecipante: «" + parts[0] + " … " + parts[2] + "»") : "",
+    chipsS, atext,
+    el("div",{class:"row"}, bAdd, bAll, bSplit, bClear),
+    el("div",{class:"legendnote"}, "Seleziona con il mouse la porzione di testo che esprime un predicato e premi «Predicato». Ogni predicato può avere etichette su tutti i piani degli schemi attivi."),
+    ...(units.length ? units : [el("div",{class:"empty", style:"padding:14px"}, "Nessun predicato: dividi il testo o selezionane una parte.")]),
+    el("div",{class:"row", style:"justify-content:space-between"}, el("span",{class:"row"}, prev, next), el("span",{class:"row"}, state, save, saveNext))));
+}
+function sortUnits(){ annDraft.unita.sort((a, b) => a.inizio - b.inizio || a.fine - b.fine); }
+function addFromSelection(){
+  const d = annDraft, box = $("atext"); if (!d || !box) return;
+  const o = selOffsets(box); if (!o){ alert("Seleziona prima una porzione di testo."); return; }
+  let [a, b] = o; const t = d.testo;
+  while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--;
+  if (a >= b) return;
+  d.unita.push({inizio:a, fine:b, testo:t.slice(a, b), nota:"", etichette:[]}); sortUnits(); markDirty(); window.getSelection().removeAllRanges(); drawWork();
+}
+function unitCard(u, k){
+  const c = unitCol(k);
+  const chips = u.etichette.map(e => {
+    const t = tagc(e.codice + (LABEL[e.codice] ? " · " + LABEL[e.codice].etichetta : ""), labelColor(e.codice));
+    t.title = (e.schema ? schLabel(e.schema) + " › " : "") + (e.piano || "") + " — clic per togliere";
+    t.addEventListener("click", () => { u.etichette = u.etichette.filter(x => x !== e); markDirty(); drawWork(); });
+    return t;
+  });
+  const pick = el("button",{type:"button"}, "＋ etichette"); pick.addEventListener("click", () => openPicker(k));
+  const redef = mini("↺", "Ridefinisci i confini con la selezione attuale", () => {
+    const o = selOffsets($("atext")); if (!o){ alert("Seleziona prima la nuova porzione di testo nel riquadro."); return; }
+    let [a, b] = o; const t = annDraft.testo; while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--;
+    if (a >= b) return; u.inizio = a; u.fine = b; u.testo = t.slice(a, b); sortUnits(); markDirty(); drawWork();
+  });
+  const del = mini("✕", "Elimina il predicato", () => { annDraft.unita = annDraft.unita.filter(x => x !== u); markDirty(); drawWork(); });
+  const note = el("input",{type:"text", placeholder:"Nota (facoltativa)", value:u.nota || "", "aria-label":"Nota"}); note.addEventListener("input", () => { u.nota = note.value; markDirty(); });
+  return el("div",{class:"ucard", style:"--c:" + c},
+    el("div",{class:"uh"}, tagc(String(k + 1), c), el("span",{class:"ut"}, "«" + u.testo + "»"), el("span",{class:"gsp"}), redef, del),
+    el("div",{class:"chiprow"}, ...chips, pick), note);
+}
+function openPicker(k){
+  const u = annDraft.unita[k], d = $("dlgPick");
+  const active = SCHEMES.filter(s => annSchemes.includes(s.name));
+  const has = (s, p, c) => u.etichette.some(e => e.schema === s && e.piano === p && e.codice === c);
+  const checks = [], rowsEl = [];
+  const sync = () => checks.forEach(x => { x.inp.checked = has(x.s, x.p, x.c); });
+  const toggle = (s, p, c, on) => {
+    if (on){ if (isSingle(p)) u.etichette = u.etichette.filter(e => !(e.schema === s && e.piano === p.name)); if (!has(s, p.name, c)) u.etichette.push({schema:s, piano:p.name, codice:c}); }
+    else u.etichette = u.etichette.filter(e => !(e.schema === s && e.piano === p.name && e.codice === c));
+    markDirty(); sync();
+  };
+  const body = el("div",{});
+  const addTree = (s, p, code, depth) => {
+    const l = LABEL[code], sel = isSelLabel(l);
+    const inp = sel ? el("input",{type:"checkbox"}) : null;
+    if (inp){ inp.addEventListener("change", () => toggle(s.name, p, code, inp.checked)); checks.push({inp, s:s.name, p:p.name, c:code}); }
+    const row = el("label",{class:"pickrow" + (sel ? "" : " off"), style:"padding-left:" + (6 + depth * 18) + "px"}, inp || "", tagc(code, labelColor(code)), el("span",{}, l.etichetta), l.descrizione ? el("span",{class:"pd"}, l.descrizione) : "");
+    row.dataset.code = code; rowsEl.push(row); body.append(row);
+    (CHILDREN[code] || []).forEach(kd => addTree(s, p, kd, depth + 1));
+  };
+  active.forEach(s => s.planes.forEach(p => { body.append(el("div",{class:"pickplane"}, schLabel(s.name) + " › " + p.name, el("span",{class:"kv"}, isSingle(p) ? " (una scelta)" : " (più scelte)"))); p.roots.forEach(r => addTree(s, p, r, 0)); }));
+  sync();
+  const q = el("input",{type:"search", placeholder:"Cerca etichetta, descrizione, esempio…", "aria-label":"Cerca etichetta"});
+  q.addEventListener("input", () => {
+    const t = norm(q.value); const vis = new Set();
+    if (t) schemiRows.forEach(l => { if (norm(l.codice + " " + l.etichetta + " " + l.descrizione + " " + l.esempi).includes(t)){ vis.add(l.codice); let g = l.genitore; while (g && LABEL[g]){ vis.add(g); g = LABEL[g].genitore; } descendants(l.codice).forEach(x => vis.add(x)); } });
+    rowsEl.forEach(r => { r.hidden = !!t && !vis.has(r.dataset.code); });
+  });
+  const close = el("button",{type:"button", class:"primary"}, "Fatto"); close.addEventListener("click", () => d.close());
+  d.addEventListener("close", () => drawWork(), {once:true});
+  d.replaceChildren(el("h2",{}, "Etichette per il predicato " + (k + 1)), el("p",{class:"kv", style:"font-family:var(--serif)"}, "«" + u.testo + "»"), q,
+    active.length ? body : el("p",{class:"kv"}, "Nessuno schema attivo: attivane uno nella schermata di annotazione."), el("div",{class:"actions"}, close));
+  d.showModal(); q.focus();
+}
+async function annSave(goNext){
+  const d = annDraft; if (!d) return;
+  if (d.unita.some(u => !u.etichette.length) && !confirm("Alcuni predicati non hanno etichette. Salvare lo stesso?")) return;
+  const items = annItems(), pos = items.findIndex(x => x.id_interpretazione === d.id);
+  try{
+    await writeApi("annota", {id_interpretazione:d.id, metodo:"manuale", unita:d.unita.map(u => ({inizio:u.inizio, fine:u.fine, testo:u.testo, nota:u.nota || "", etichette:u.etichette}))});
+    (annotByInterp[d.id] ||= {}).manuale = JSON.parse(JSON.stringify(d.unita));
+    d.dirty = false; renderStats();
+    if (goNext && pos >= 0 && items[pos + 1]){ annSel = items[pos + 1].id_interpretazione; annDraft = null; }
+    drawQueue(); drawWork();
+  }catch(e){ alert("Salvataggio non riuscito: " + e.message); }
+}
 
 /* ===== AVVIO ===== */
 buildForm();
@@ -1433,6 +1949,7 @@ buildForm();
 $("tabM").addEventListener("click", () => setSection("meta")); $("tabI").addEventListener("click", () => setSection("int"));
 $("qi").addEventListener("input", () => { iPage = 1; if (interps) drawInt(); });
 $("btnICsv").addEventListener("click", exportInterpCsv);
+$("tabA").addEventListener("click", () => setSection("ann")); $("tabS").addEventListener("click", () => setSection("sch"));
 $("btnIReload").addEventListener("click", async () => { interps = null; iErr = ""; await renderInt(); });
 $("q").addEventListener("input", () => render(false));
 $("sort").addEventListener("change", () => { const s = SORTS[$("sort").value]; if (s){ [sortKey, sortDir] = s; render(false); } });
@@ -1453,6 +1970,11 @@ $("form").addEventListener("submit", save);
 ["dlgDetail","dlgLegend"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ $("filtersBox").hidden = true; $("fieldsBox").hidden = true; closeColPop(); }
+  if (section === "ann" && !document.querySelector("dialog[open]")){
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); annSave(true); return; }
+    if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "p"){ e.preventDefault(); addFromSelection(); return; }
+  }
   if ($("dlgTag").open && (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.type === "checkbox")){
     if (/^[0-7]$/.test(e.key)){ const c = $("dlgTag").querySelector("input[name=tg][value=G"+e.key+"]"); if (c){ c.checked = !c.checked; c.focus(); e.preventDefault(); } return; }
     if (e.key === "ArrowRight"){ const b = $("tgSkip"); if (b){ e.preventDefault(); b.click(); } return; }
@@ -1461,7 +1983,7 @@ document.addEventListener("keydown", e => {
   if ($("dlgDetail").open && (e.key === "ArrowRight" || e.key === "ArrowLeft")){ e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
 });
-load().then(() => { if (section === "int") setSection("int"); });
+load().then(() => { if (section !== "meta") setSection(section); });
 </script>
 </body>
 </html>
