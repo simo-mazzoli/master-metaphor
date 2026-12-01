@@ -219,6 +219,20 @@ function doPost(e) {
       while (p && guard++ < 50) { if (String(p) === String(rec.codice)) return json_({ ok: false, error: 'Ciclo nella gerarchia' }); const x = all.find(o => String(o.codice) === String(p)); p = x ? x.genitore : ''; }
       return json_({ ok: true, esito: upsert_('schemi', ['codice'], rec) });
     }
+    // colori di molte etichette in una sola scrittura: rec.items = [[codice, "#rrggbb"], …]
+    if (body.action === 'schema_colori') {
+      const { sh, H, list } = objs_('schemi');
+      if (!sh) return json_({ ok: false, error: 'Foglio mancante: schemi' });
+      const col = H.indexOf('colore') + 1;
+      if (!col) return json_({ ok: false, error: 'Manca la colonna colore' });
+      const byCode = {}; list.forEach(o => { byCode[String(o.codice)] = o; });
+      let n = 0;
+      (rec.items || []).forEach(it => {
+        const o = byCode[String(it[0])], hex = String(it[1] || '');
+        if (o && /^#[0-9a-fA-F]{6}$/.test(hex)) { sh.getRange(o._row, col).setValue(hex); n++; }
+      });
+      return json_({ ok: true, aggiornate: n });
+    }
     if (body.action === 'schema_elimina') {
       const codice = String(rec.codice || '').trim();
       const figli = objs_('schemi').list.filter(o => String(o.genitore) === codice).length;

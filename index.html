@@ -189,6 +189,15 @@
   .lnode:hover{background:var(--surface2)}
   .lnode .lt{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap}
   .lnode .ld{color:var(--muted);font-size:.8rem;grid-column:2/3}
+  .cpick{display:grid;gap:8px}
+  .cpick .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cpick .top input[type=text]{width:7.5em;font-family:ui-monospace,monospace}
+  .cpick input[type=color]{width:38px;height:32px;padding:2px;cursor:pointer}
+  .cpick .sws{display:flex;flex-wrap:wrap;gap:6px}
+  .cpick .sub{font-size:.76rem;color:var(--muted);margin-top:2px}
+  .sw{min-width:34px;height:30px;border-radius:7px;border:1px solid rgba(0,0,0,.18);color:#fff;font:600 .78rem/1 inherit;cursor:pointer;padding:0 6px}
+  .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  .sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .lnode .la{display:flex;gap:2px;opacity:.35}
   .lnode:hover .la,.lnode:focus-within .la{opacity:1}
   .la button{padding:1px 6px;font-size:.82rem;border-color:transparent;background:transparent;color:var(--muted)}
@@ -1587,10 +1596,80 @@ function suggestCode(schema){
   do { c = best + String(n).padStart(w, "0"); n++; } while (LABEL[c]);
   return c;
 }
+/* ----- colori: palette accessibili (testo bianco sui riquadri) ----- */
+const PALETTES = [
+  {name:"Okabe–Ito", note:"pensata per il daltonismo (Okabe & Ito 2008)", c:["#0072B2","#D55E00","#009E73","#CC79A7","#E69F00","#56B4E9","#F0E442"]},
+  {name:"Tol · Bright", note:"Paul Tol, distinguibile da tutti", c:["#4477AA","#EE6677","#228833","#AA3377","#CCBB44","#66CCEE","#BBBBBB"]},
+  {name:"Tol · Vibrant", note:"Paul Tol, colori saturi", c:["#0077BB","#EE7733","#009988","#EE3377","#CC3311","#33BBEE","#BBBBBB"]},
+  {name:"Tol · Muted", note:"Paul Tol, 10 colori smorzati: per molti gruppi", c:["#332288","#CC6677","#117733","#882255","#44AA99","#AA4499","#999933","#88CCEE","#DDCC77","#DDDDDD"]},
+  {name:"ColorBrewer · Dark2", note:"Brewer, qualitativa a colori scuri", c:["#1b9e77","#d95f02","#7570b3","#e7298a","#66a61e","#e6ab02","#a6761d","#666666"]},
+  {name:"Tableau 10", note:"classica per grafici", c:["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#bab0ac"]}
+];
+const hexN = h => String(h || "").trim().toLowerCase();
+const shade = (hex, t) => "#" + [1,3,5].map(i => Math.round(parseInt(hex.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
+/* selettore: anteprima, campo esadecimale, palette a scelta, colori già usati nello schema */
+function colorPicker(initial, schema, onPick){
+  let cur = isHex(initial) ? fitColor(initial) : "#1d6fb8", palIx = 0;
+  const prev = el("span",{}), hexIn = el("input",{type:"text", maxlength:"7", "aria-label":"Codice esadecimale", spellcheck:"false"}), nat = el("input",{type:"color", "aria-label":"Altro colore…", title:"Altro colore…"});
+  const palSel = el("select",{"aria-label":"Palette"}, ...PALETTES.map((p, i) => el("option",{value:String(i)}, p.name)));
+  const note = el("div",{class:"sub"}), grid = el("div",{class:"sws", role:"group", "aria-label":"Colori della palette"}), used = el("div",{class:"sws", role:"group", "aria-label":"Colori già usati"});
+  const usedWrap = el("div",{}, el("div",{class:"sub"}, "Già usati in questo schema"), used);
+  const sw = hex => { const f = fitColor(hex), b = el("button",{type:"button", class:"sw", title:f, "aria-label":"Colore " + f, "aria-pressed":String(hexN(f) === hexN(cur)), style:"background:"+f}, "Aa"); b.addEventListener("click", () => set(f)); return b; };
+  function paint(){
+    prev.replaceChildren(tagc("Anteprima", cur));
+    hexIn.value = cur; nat.value = cur;
+    grid.replaceChildren(...PALETTES[palIx].c.map(sw)); note.textContent = PALETTES[palIx].note + " · gialli e grigi chiari sono scuriti per il testo bianco";
+    const u = [...new Set(schemiRows.filter(l => l.schema === schema && isHex(l.colore)).map(l => hexN(fitColor(l.colore))))];
+    used.replaceChildren(...u.map(sw)); usedWrap.hidden = !u.length;
+  }
+  function set(h, quiet){ if (!isHex(h)) return; cur = fitColor(h); paint(); if (!quiet && onPick) onPick(cur); }
+  palSel.addEventListener("change", () => { palIx = Number(palSel.value); paint(); });
+  hexIn.addEventListener("change", () => { let v = hexIn.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = "#" + v; if (isHex(v)) set(v); else hexIn.value = cur; });
+  nat.addEventListener("input", () => set(nat.value));
+  paint();
+  return {node: el("div",{class:"cpick"}, el("div",{class:"top"}, prev, hexIn, nat, palSel), note, grid, usedWrap), get: () => cur, set};
+}
+/* applica un colore (o sfumature) a un'etichetta e ai suoi discendenti */
+async function paintLabels(items){            // items: [[codice, hex], …]
+  items = items.filter(([c, hex]) => LABEL[c] && hexN(LABEL[c].colore) !== hexN(hex));
+  if (!items.length) return;
+  try{ await writeApi("schema_colori", {items}); }
+  catch(e){                                    // script non ancora aggiornato: una riga alla volta
+    if (!/sconosciuta|non è ancora aggiornato/i.test(e.message)) throw e;
+    for (const [c, hex] of items) await writeApi("schema_etichetta", {schema:LABEL[c].schema, codice:c, colore:hex});
+  }
+  items.forEach(([c, hex]) => { LABEL[c].colore = hex; });
+}
+function openColorGroup(code){
+  const l = LABEL[code], subs = descendants(code);
+  const pick = colorPicker(labelColor(code) || "#1d6fb8", l.schema);
+  const mode = el("select",{}, el("option",{value:"solo"}, "Solo questa etichetta"), el("option",{value:"uguale"}, "Anche le " + subs.length + " sotto-etichette, con lo stesso colore"), el("option",{value:"sfumature"}, "Sotto-etichette in sfumature dello stesso colore"));
+  mode.value = subs.length ? "uguale" : "solo";
+  editorShell("Colore di «" + l.etichetta + "»", [pick.node, subs.length ? lab("Applica a", mode) : el("p",{class:"hint"}, "Nessuna sotto-etichetta.")], async () => {
+    const base = pick.get(), items = [[code, base]];
+    if (mode.value === "uguale") subs.forEach(k => items.push([k, base]));
+    else if (mode.value === "sfumature") (CHILDREN[code] || []).forEach((k, i, a) => { const s = shade(base, Math.min(.36, i * .12)); items.push([k, s]); descendants(k).forEach(x => items.push([x, s])); });
+    await paintLabels(items); buildSchemes(); drawSchemi();
+  });
+}
+/* colori automatici per un piano: una tinta per ogni gruppo di primo livello (i figli la ereditano) o per ogni etichetta */
+function openColorPlane(schema, p){
+  const palSel = el("select",{}, ...PALETTES.map((x, i) => el("option",{value:String(i)}, x.name + " (" + x.c.length + " colori)")));
+  const mode = el("select",{}, el("option",{value:"radici"}, "Un colore per ogni etichetta di primo livello, ereditato dai figli"), el("option",{value:"tutte"}, "Un colore diverso per ogni etichetta"));
+  const prevRow = el("div",{class:"sws", "aria-label":"Anteprima"}), upd = () => prevRow.replaceChildren(...PALETTES[Number(palSel.value)].c.map(h => el("span",{class:"sw", style:"background:"+fitColor(h)}, "Aa")));
+  palSel.addEventListener("change", upd); upd();
+  editorShell("Colori del piano «" + p.name + "»", [el("p",{class:"hint"}, "Assegna in ordine i colori della palette. I colori già presenti verranno sostituiti."), lab("Palette", palSel), prevRow, lab("Come", mode)], async () => {
+    const cols = PALETTES[Number(palSel.value)].c.map(fitColor), items = [];
+    if (mode.value === "radici") p.roots.forEach((r, i) => { const h = cols[i % cols.length]; items.push([r, h], ...descendants(r).map(k => [k, h])); });
+    else { let i = 0; const walk = c => { items.push([c, cols[i++ % cols.length]]); (CHILDREN[c] || []).forEach(walk); }; p.roots.forEach(walk); }
+    await paintLabels(items); buildSchemes(); drawSchemi();
+  });
+}
 function nodeView(code){
   const l = LABEL[code], kids = CHILDREN[code] || [];
   const acts = el("span",{class:"la"},
     mini("＋", "Aggiungi una sotto-etichetta", () => openLabelEditor(null, {schema:l.schema, piano:l.piano, genitore:code})),
+    mini("🎨", kids.length ? "Colore del gruppo e delle sotto-etichette" : "Colore", () => openColorGroup(code)),
     mini("↑", "Sposta su", () => moveLabel(code, -1)), mini("↓", "Sposta giù", () => moveLabel(code, 1)),
     mini("✎", "Modifica", () => openLabelEditor(l)), mini("🗑", "Elimina", () => delLabel(code)));
   const row = el("div",{class:"lnode"},
@@ -1613,7 +1692,7 @@ function drawSchemi(){
     const addRoot = el("button",{type:"button"}, "+ etichetta"); addRoot.addEventListener("click", () => openLabelEditor(null, {schema:sc.name, piano:p.name, genitore:""}));
     return el("section",{class:"plane"},
       el("div",{class:"ph"}, el("div",{}, el("h3",{}, p.name), el("div",{class:"pd"}, (p.desc ? p.desc + " · " : "") + (isSingle(p) ? "una sola etichetta per predicato" : "più etichette per predicato"))),
-        el("span",{class:"row"}, mini("✎", "Modifica il piano", () => openPlaneEditor(p, sc.name)), mini("🗑", "Elimina il piano", () => delPlaneFn(sc.name, p)))),
+        el("span",{class:"row"}, mini("🎨", "Colori automatici del piano", () => openColorPlane(sc.name, p)), mini("✎", "Modifica il piano", () => openPlaneEditor(p, sc.name)), mini("🗑", "Elimina il piano", () => delPlaneFn(sc.name, p)))),
       ...(p.roots.length ? p.roots.map(nodeView) : [el("div",{class:"kv"}, "Nessuna etichetta in questo piano.")]),
       el("div",{style:"margin-top:8px"}, addRoot));
   });
@@ -1713,11 +1792,15 @@ function openLabelEditor(label, preset){
   fillParents(); planeSel.addEventListener("change", () => { l.genitore = ""; fillParents(); });
   const desc = el("textarea",{rows:"2"}, l.descrizione), ex = el("textarea",{rows:"2"}, l.esempi), edge = el("textarea",{rows:"2"}, l.casi_limite);
   const colInit = isHex(l.colore) ? l.colore : (labelColor(l.genitore) || "#1d6fb8");
-  const color = el("input",{type:"color", value:colInit}), selOn = el("input",{type:"checkbox"}); selOn.checked = isSelLabel(l);
+  const picker = colorPicker(colInit, l.schema, null), color = {get value(){ return picker.get(); }};
+  const nSubs = isNew ? 0 : descendants(l.codice).length;
+  const cascade = el("input",{type:"checkbox"});
+  const cascadeRow = nSubs ? el("label",{class:"f", style:"grid-auto-flow:column;justify-content:start;align-items:center;gap:8px"}, cascade, "applica questo colore anche alle " + nSubs + " sotto-etichette") : "";
+  const selOn = el("input",{type:"checkbox"}); selOn.checked = isSelLabel(l);
   const ord = el("input",{type:"number", value:l.ordine});
   editorShell(isNew ? "Nuova etichetta" : "Modifica etichetta", [
-    el("div",{class:"row2"}, lab("Codice", code), lab("Colore", color)),
-    lab("Etichetta", name),
+    el("div",{class:"row2"}, lab("Codice", code), lab("Etichetta", name)),
+    el("div",{class:"f"}, "Colore", picker.node), cascadeRow,
     el("div",{class:"row2"}, lab("Piano", planeSel), lab("Sotto-etichetta di", parentSel)),
     lab("Descrizione", desc), lab("Esempi", ex), lab("Casi limite e regole di codifica", edge),
     el("div",{class:"row2"}, el("label",{class:"f", style:"grid-auto-flow:column;justify-content:start;align-items:center;gap:8px"}, selOn, "selezionabile (togli la spunta per un'etichetta-gruppo)"), lab("Posizione", ord))
@@ -1731,6 +1814,7 @@ function openLabelEditor(label, preset){
     await writeApi("schema_etichetta", rec);
     const row = Object.assign(LABEL[c] || {}, rec, {ordine:String(rec.ordine)});
     if (!schemiRows.includes(row)) schemiRows.push(row);
+    if (!isNew && cascade.checked) await paintLabels(descendants(c).map(k => [k, rec.colore]));
     if (!isNew && piano !== l.piano){            // cambia piano anche ai discendenti
       for (const k of descendants(c)){ await writeApi("schema_etichetta", {schema:l.schema, codice:k, piano}); LABEL[k].piano = piano; }
     }
