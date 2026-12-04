@@ -189,6 +189,15 @@
   .lnode:hover{background:var(--surface2)}
   .lnode .lt{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap}
   .lnode .ld{color:var(--muted);font-size:.8rem;grid-column:2/3}
+  .schip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:1px 6px;cursor:pointer;font-size:.95rem;line-height:1.45;color:var(--ink)}
+  .schip:hover{background:var(--accent-soft)}
+  .schip sup{font-size:.62rem;font-weight:700;color:var(--muted);margin:-3px 0 0 -1px}
+  .sdot{width:7px;height:7px;border-radius:50%;background:var(--c);display:inline-block}
+  .semo{border:none;background:transparent;padding:0 2px;font-size:1rem;line-height:1;cursor:pointer}
+  #spop{position:fixed;z-index:1000;width:min(380px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:10px 12px;font-size:.88rem;display:grid;gap:10px}
+  #spop .sp-item{display:grid;gap:3px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  #spop .sp-item:last-of-type{border-bottom:none;padding-bottom:0}
+  #spop .sp-p{color:var(--ink)} #spop .sp-m{color:var(--muted)} #spop .sp-l{color:var(--accent);font-weight:600}
   .cpick{display:grid;gap:8px}
   .cpick .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .cpick .top input[type=text]{width:7.5em;font-family:ui-monospace,monospace}
@@ -224,7 +233,26 @@
   .pickrow:hover{background:var(--surface2)} .pickrow.off{cursor:default;color:var(--muted);font-weight:600}
   .pickrow input{accent-color:var(--accent)}
   .pickrow .pd{color:var(--muted);font-size:.8rem}
-  .pickplane{margin:10px 0 4px;font-weight:600}
+  #dlgPick[open]{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(780px,calc(100vw - 24px));height:min(86vh,760px)}
+  .pk-top{padding:18px 22px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+  .pk-top h2{margin:0;font-size:1.15rem}
+  .pk-body{flex:1;min-height:0;overflow:auto;padding:6px 14px 10px}
+  .pk-foot{padding:10px 22px;border-top:1px solid var(--line);margin:0;display:flex;gap:8px;align-items:center}
+  .pk-sel,.pk-rec{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .pk-sel .tagc,.pk-rec .tagc{cursor:pointer}
+  .pk-h{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:2px}
+  .ptabs{display:flex;gap:4px;flex-wrap:wrap}
+  .ptabs button{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:4px 11px;color:var(--muted);font-size:.86rem}
+  .ptabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  .pk-n{display:inline-block;min-width:1.35em;text-align:center;font-size:.7rem;font-weight:700;border-radius:99px;padding:0 5px;margin-left:5px;background:var(--accent-soft);color:var(--accent)}
+  .ptabs button[aria-selected="true"] .pk-n{background:rgba(255,255,255,.28);color:inherit}
+  .pk-car{width:20px;height:22px;border:none;background:transparent;padding:0;color:var(--muted);cursor:pointer;flex:none}
+  .pk-car.sp{cursor:default}
+  .pickrow{min-height:30px} .pickrow.on{background:var(--accent-soft)}
+  .pickrow .pl{font-weight:500} .pickrow.off .pl{font-weight:600}
+  .pickrow .pd{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pk-res .pickrow{cursor:pointer}
+  .pickplane{margin:12px 0 4px;font-weight:600;font-size:.84rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
   .legendnote{font-size:.8rem;color:var(--muted)}
 
   /* stato del tag e finestra di tagging */
@@ -753,14 +781,53 @@ function legPill(campo, valore){
   const l = leg(campo, valore), c = colorOf(campo, valore);
   return pill(l && l.etichetta ? l.etichetta : valore, c, {legend: l ? [campo, valore] : null, tip: l ? l.descrizione : ""});
 }
+/* studi: 📄 con apice (numero di studi) e un puntino per ogni studio; al clic, riquadro con i dettagli */
+let spop = null;
+function closeStudyPop(){ if (spop){ spop.remove(); spop = null; document.removeEventListener("mousedown", spopOut, true); document.removeEventListener("keydown", spopKey, true); } }
+const spopOut = e => { if (spop && !spop.contains(e.target) && !e.target.closest(".schip")) closeStudyPop(); };
+const spopKey = e => { if (e.key === "Escape") closeStudyPop(); };
+function openStudyPop(anchor, r, ids){
+  closeStudyPop();
+  const box = el("div",{id:"spop", role:"dialog", "aria-label":"Studi collegati"});
+  ids.forEach(sid => {
+    const s = studi[sid] || {}, l = leg("studi", sid), url = safeUrl(s.paper_url);
+    const conv = recsFor(r, "convenzionalita").filter(d => d.id_studio === sid);
+    box.append(el("div",{class:"sp-item"},
+      el("div",{class:"row"}, tagc(l && l.etichetta ? l.etichetta : sid, colorOf("studi", sid))),
+      s.paper ? el("div",{class:"sp-p"}, s.paper) : (l && l.descrizione ? el("div",{class:"sp-p"}, l.descrizione) : ""),
+      ...conv.map(d => el("div",{class:"sp-m"}, "📊 convenzionalità ", el("b",{}, fmtVal(d)), " /" + (scaleRange(d) || [1,5])[1] + " · " + (d.n_partecipanti ? "N=" + d.n_partecipanti : "N n.d."))),
+      s.n_partecipanti ? el("div",{class:"sp-m"}, "👥 " + s.n_partecipanti + " partecipanti allo studio") : "",
+      url ? el("a",{href:url, target:"_blank", rel:"noopener noreferrer", class:"sp-l"}, "🔗 apri il paper") : el("div",{class:"sp-m"}, "nessun link al paper")));
+  });
+  const more = el("button",{type:"button", class:"ghost"}, "Legenda degli studi"); more.addEventListener("click", () => { closeStudyPop(); openLegend("studi", ids[0]); });
+  box.append(more);
+  document.body.append(box); spop = box;
+  const a = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = Math.max(8, Math.min(a.left, innerWidth - w - 8)) + "px";
+  box.style.top = (a.bottom + h + 10 > innerHeight && a.top - h - 6 > 0 ? a.top - h - 6 : a.bottom + 6) + "px";
+  document.addEventListener("mousedown", spopOut, true); document.addEventListener("keydown", spopKey, true);
+}
+function studyChip(r){
+  const ids = splitIds(r.studi); if (!ids.length) return null;
+  const names = ids.map(i => leg("studi", i)?.etichetta || i);
+  const b = el("button",{type:"button", class:"schip", title:"Studi: " + names.join(", "), "aria-label":"Studi: " + names.join(", ") + ". Apri i dettagli"},
+    el("span",{}, "📄"), ids.length > 1 ? el("sup",{}, String(ids.length)) : "",
+    ...ids.map(i => el("i",{class:"sdot", style:"--c:" + (colorOf("studi", i) || "var(--muted)")})));
+  b.addEventListener("click", e => { e.stopPropagation(); spop && spop._for === b ? closeStudyPop() : (openStudyPop(b, r, ids), spop._for = b); });
+  b.addEventListener("keydown", e => e.stopPropagation());
+  return b;
+}
 /* gruppo sintattico + marcatore se il tag è automatico o incerto */
 const isPending = r => ["auto","da_verificare"].includes(r.gruppo_stato);
+const STATO_EMO = {da_verificare:"⚠️", auto:"🤖", manuale:"✅", originale:"📦"};
+const statoLabel = (v, t) => (STATO_EMO[v] ? STATO_EMO[v] + " " : "") + t;
 function statoBadge(r){
   if (!isPending(r)) return null;
-  const l = leg("gruppo_stato", r.gruppo_stato);
-  const bc = fitColor(colorOf("gruppo_stato", r.gruppo_stato) || "#b7791f");
-  return el("span",{class:"badge", style:"--bc:"+bc+";--bi:"+inkFor(bc), title:(l ? l.etichetta+": "+l.descrizione : r.gruppo_stato)},
-    r.gruppo_stato === "da_verificare" ? "da verificare" : "auto");
+  const l = leg("gruppo_stato", r.gruppo_stato), txt = l ? l.etichetta : r.gruppo_stato;
+  const b = el("button",{type:"button", class:"semo", title:txt + (l && l.descrizione ? ": " + l.descrizione : ""), "aria-label":"Stato del gruppo: " + txt}, STATO_EMO[r.gruppo_stato] || "•");
+  b.addEventListener("click", e => { e.stopPropagation(); openLegend("gruppo_stato", r.gruppo_stato); });
+  b.addEventListener("keydown", e => e.stopPropagation());
+  return b;
 }
 function groupPill(r){
   const ps = splitIds(r.gruppo_sintattico).map(g => legPill("gruppo_sintattico", g)).filter(Boolean);
@@ -776,7 +843,7 @@ function openLegend(focusCampo, focusValore){
       const hl = c === focusCampo && l.valore === focusValore;
       const n = el("div",{class:"leg"+(hl?" hl":""), style:"--c:"+(isHex(l.colore)?l.colore:"var(--muted)")},
         el("span",{class:"sw"}),
-        el("div",{}, el("div",{class:"t"}, c === "gruppo_sintattico" ? l.valore+" · "+l.etichetta : (l.etichetta || l.valore)),
+        el("div",{}, el("div",{class:"t"}, c === "gruppo_sintattico" ? l.valore+" · "+l.etichetta : c === "gruppo_stato" ? statoLabel(l.valore, l.etichetta || l.valore) : (l.etichetta || l.valore)),
           l.descrizione ? el("div",{class:"d"}, l.descrizione) : "", l.esempio ? el("div",{class:"e"}, "es. "+l.esempio) : ""));
       if (hl) target = n; return n;
     })));
@@ -924,7 +991,7 @@ function groupView(g){
     ...g.items.map(r => {
       const it = el("div",{class:"gi", tabindex:"0", role:"button", "aria-label":"Apri scheda #"+r.id, style: rowColor(r) ? "--c:"+rowColor(r) : ""},
         el("div",{class:"txt"}, ...marked(r)),
-        el("div",{class:"side"}, groupPill(r), ...splitIds(r.studi).map(s => legPill("studi", s)), convView(r)));
+        el("div",{class:"side"}, groupPill(r), studyChip(r), convView(r)));
       it.addEventListener("click", () => openDetail(r));
       it.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); openDetail(r); } });
       return it;
@@ -947,7 +1014,8 @@ function badgeFor(k, v){
   if (v === "(vuoto)") return el("span",{class:"kv"}, "(vuoto)");
   if (k === "vehicle") return pill(v, vehColor[v] || "#1f5a4c", {strong:true});
   if (k === "gruppo_sintattico") return groupTag(v, false);
-  if (["valenza","studi","gruppo_stato"].includes(k)) return pill(leg(k, v)?.etichetta || v, colorOf(k, v), {});
+  if (k === "gruppo_stato") return pill(statoLabel(v, leg(k, v)?.etichetta || v), colorOf(k, v), {});
+  if (["valenza","studi"].includes(k)) return pill(leg(k, v)?.etichetta || v, colorOf(k, v), {});
   if (k === "tag_usas") return el("span",{class:"tag"}, v);
   return pill(v, null, {});
 }
@@ -1011,7 +1079,8 @@ function popBadge(k, v){
     return el("span",{class:"lbl"}, tagc(v, colorOf(key, v)), lab ? el("span",{class:"d"}, lab) : "");
   }
   if (key === "classe_lessicale") return el("span",{class:"lbl"}, tagc(v, classColorOf(v)));
-  if (["valenza","studi","gruppo_stato"].includes(key)) return el("span",{class:"lbl"}, tagc(leg(key, v)?.etichetta || v, colorOf(key, v)));
+  if (key === "gruppo_stato") return el("span",{class:"lbl"}, tagc(statoLabel(v, leg(key, v)?.etichetta || v), colorOf(key, v)));
+  if (["valenza","studi"].includes(key)) return el("span",{class:"lbl"}, tagc(leg(key, v)?.etichetta || v, colorOf(key, v)));
   return el("span",{class:"lbl"}, tagc(v, null));
 }
 let cpop = null;
@@ -1074,7 +1143,7 @@ function cellView(k, r){
   if (k === "vehicle") return r.vehicle ? pill(r.vehicle, vehColorOf(r), {}) : null;
   if (k === "gruppo_sintattico") return groupPill(r);
   if (k === "valenza") return legPill(k, r[k]);
-  if (k === "studi") return splitIds(r.studi).length ? el("span",{class:"row"}, ...splitIds(r.studi).map(s => legPill("studi", s) || pill(s, null, {}))) : null;
+  if (k === "studi") return studyChip(r);
   if (k === "tag_usas") return splitIds(r.tag_usas).length ? el("span",{class:"tags"}, ...splitIds(r.tag_usas).map(x => el("span",{class:"tag"},x))) : null;
   if (k === "convenzionalita") return convView(r);
   if (measureKeys.includes(k)){ const ds = recsFor(r, k); return ds.length ? ds.map(d => fmtVal(d)).join(" · ") : null; }
@@ -1175,7 +1244,7 @@ function openDetail(r){
       ...underlying(r).map(v => {
         const b1 = el("button",{type:"button"},"Cambia gruppo"); b1.addEventListener("click", () => { d.close(); openTag("singola", [v.id]); });
         const b2 = el("button",{type:"button"},"Modifica"); b2.addEventListener("click", () => { d.close(); openForm(v); });
-        return el("div",{class:"study"}, el("div",{class:"row"}, el("b",{}, "#"+v.id), groupPill(v), splitIds(v.studi).map(s => legPill("studi", s)), el("span",{class:"gsp"}), b1, b2));
+        return el("div",{class:"study"}, el("div",{class:"row"}, el("b",{}, "#"+v.id), groupPill(v), studyChip(v), el("span",{class:"gsp"}), b1, b2));
       })) : "",
     el("div",{class:"sec"}, el("h3",{}, "Studi in cui è usata"), ...(studySecs.length ? studySecs : [el("div",{class:"kv"},"Nessuno studio collegato.")])),
     el("div",{class:"actions"}, ints, annB, retag, edit, (()=>{ const b = el("button",{class:"primary",type:"button"},"Chiudi"); b.addEventListener("click", () => d.close()); return b; })()));
@@ -1252,7 +1321,7 @@ function renderTag(){
     el("div",{class:"sent", style:"--c:"+(rowColor(r) || "var(--accent)")}, ...marked(r)),
     el("div",{class:"tagmeta"},
       r.vehicle ? pill(r.vehicle, vehColorOf(r), {}) : "",
-      r.classe_lessicale ? "classe: "+r.classe_lessicale : "", splitIds(r.studi).map(s => legPill("studi", s)),
+      r.classe_lessicale ? "classe: "+r.classe_lessicale : "", studyChip(r),
       cur ? el("span",{}, "tag attuale: ", el("b",{}, cur), stLabel ? " ("+stLabel+")" : "") : el("span",{}, "senza gruppo")),
     twins.length ? el("div",{class:"hint"}, "Stessa frase e stesso vehicle anche in " + twins.map(t => "#"+t.id+" ("+(t.gruppo_sintattico || "senza gruppo")+")").join(", ") + ". Se la costruzione è ambigua puoi scegliere più gruppi.") : "",
     el("div",{class:"hint"}, "Scelta multipla: se la metafora rientra in più gruppi, selezionali tutti."),
@@ -2006,35 +2075,106 @@ function unitCard(u, k){
 function openPicker(k){
   const u = annDraft.unita[k], d = $("dlgPick");
   const active = SCHEMES.filter(s => annSchemes.includes(s.name));
+  const keyOf = e => e.schema + "|" + e.piano + "|" + e.codice;
   const has = (s, p, c) => u.etichette.some(e => e.schema === s && e.piano === p && e.codice === c);
-  const checks = [], rowsEl = [];
-  const sync = () => checks.forEach(x => { x.inp.checked = has(x.s, x.p, x.c); });
+  let checks = [], resChecks = [], showDesc = store("mdPickDesc", false), curS = store("mdPickS", "");
+  if (!active.find(s => s.name === curS)) curS = active[0] ? active[0].name : "";
+  const planeOf = (s, pn) => SCHEMES.find(x => x.name === s)?.planes.find(p => p.name === pn);
+  const nodes = {};                                   // codice → {count}
+  const selIn = code => [code, ...descendants(code)].filter(c => u.etichette.some(e => e.codice === c)).length;
+  const recent = () => { try{ return JSON.parse(localStorage.getItem("mdRecent") || "[]"); }catch(_){ return []; } };
+  const pushRecent = (s, p, c) => { try{ const key = s + "|" + p + "|" + c; localStorage.setItem("mdRecent", JSON.stringify([key, ...recent().filter(x => x !== key)].slice(0, 8))); }catch(_){} };
   const toggle = (s, p, c, on) => {
-    if (on){ if (isSingle(p)) u.etichette = u.etichette.filter(e => !(e.schema === s && e.piano === p.name)); if (!has(s, p.name, c)) u.etichette.push({schema:s, piano:p.name, codice:c}); }
+    if (on){ if (isSingle(p)) u.etichette = u.etichette.filter(e => !(e.schema === s && e.piano === p.name)); if (!has(s, p.name, c)) u.etichette.push({schema:s, piano:p.name, codice:c}); pushRecent(s, p.name, c); }
     else u.etichette = u.etichette.filter(e => !(e.schema === s && e.piano === p.name && e.codice === c));
     markDirty(); sync();
   };
-  const body = el("div",{});
-  const addTree = (s, p, code, depth) => {
-    const l = LABEL[code], sel = isSelLabel(l);
-    const inp = sel ? el("input",{type:"checkbox"}) : null;
-    if (inp){ inp.addEventListener("change", () => toggle(s.name, p, code, inp.checked)); checks.push({inp, s:s.name, p:p.name, c:code}); }
-    const row = el("label",{class:"pickrow" + (sel ? "" : " off"), style:"padding-left:" + (6 + depth * 18) + "px"}, inp || "", tagc(code, labelColor(code)), el("span",{}, l.etichetta), l.descrizione ? el("span",{class:"pd"}, l.descrizione) : "");
-    row.dataset.code = code; rowsEl.push(row); body.append(row);
-    (CHILDREN[code] || []).forEach(kd => addTree(s, p, kd, depth + 1));
+  const selBox = el("div",{class:"pk-sel"}), recBox = el("div",{class:"pk-rec"}), tabs = el("div",{class:"ptabs", role:"tablist"}),
+        tree = el("div",{class:"pk-tree"}), results = el("div",{class:"pk-res", hidden:""});
+  function sync(){
+    [...checks, ...resChecks].forEach(x => { x.inp.checked = has(x.s, x.p, x.c); x.row.classList.toggle("on", x.inp.checked); });
+    Object.entries(nodes).forEach(([c, n]) => { const k2 = selIn(c); n.count.textContent = k2 ? String(k2) : ""; n.count.hidden = !k2; });
+    selBox.replaceChildren(...(u.etichette.length ? [el("span",{class:"pk-h"}, "Scelte"), ...u.etichette.map(e => {
+      const t = tagc(e.codice + (LABEL[e.codice] ? " · " + LABEL[e.codice].etichetta : ""), labelColor(e.codice)); t.title = "Clic per togliere";
+      t.addEventListener("click", () => { const p = planeOf(e.schema, e.piano); if (p) toggle(e.schema, p, e.codice, false); else { u.etichette = u.etichette.filter(x => x !== e); markDirty(); sync(); } }); return t; })] : [el("span",{class:"kv"}, "Nessuna etichetta scelta ancora.")]));
+    const rc = recent().filter(x => { const [s, p, c] = x.split("|"); return active.some(a => a.name === s) && LABEL[c] && planeOf(s, p) && isSelLabel(LABEL[c]); }).filter(x => !u.etichette.some(e => keyOf(e) === x));
+    recBox.hidden = !rc.length;
+    recBox.replaceChildren(...(rc.length ? [el("span",{class:"pk-h"}, "Usate di recente"), ...rc.map(x => { const [s, p, c] = x.split("|"); const t = tagc(c + " · " + LABEL[c].etichetta, labelColor(c)); t.title = schLabel(s) + " › " + p; t.addEventListener("click", () => toggle(s, planeOf(s, p), c, true)); return t; })] : []));
+    drawTabs();
+  }
+  const rowFor = (s, p, code, depth) => {
+    const l = LABEL[code], sel = isSelLabel(l), kids = CHILDREN[code] || [];
+    const inp = sel ? el("input",{type:"checkbox", "aria-label":l.etichetta}) : null;
+    const caret = kids.length ? el("button",{type:"button", class:"pk-car", "aria-label":"Apri o chiudi " + l.etichetta, "aria-expanded":"false"}, "▸") : el("span",{class:"pk-car sp"});
+    const count = el("span",{class:"pk-n", hidden:""});
+    const row = el("div",{class:"pickrow" + (sel ? "" : " off"), style:"padding-left:" + (4 + depth * 20) + "px", title:[l.descrizione, l.esempi ? "es.: " + l.esempi : "", l.casi_limite ? "attenzione: " + l.casi_limite : ""].filter(Boolean).join("\n")},
+      caret, inp || "", tagc(code, labelColor(code)), el("span",{class:"pl"}, l.etichetta), count, kids.length && !sel ? el("span",{class:"tg"}, kids.length + " voci") : "", showDesc && l.descrizione ? el("span",{class:"pd"}, l.descrizione) : "");
+    if (inp){ inp.addEventListener("change", () => toggle(s.name, p, code, inp.checked)); checks.push({inp, row, s:s.name, p:p.name, c:code}); }
+    return {row, caret, count};
   };
-  active.forEach(s => s.planes.forEach(p => { body.append(el("div",{class:"pickplane"}, schLabel(s.name) + " › " + p.name, el("span",{class:"kv"}, isSingle(p) ? " (una scelta)" : " (più scelte)"))); p.roots.forEach(r => addTree(s, p, r, 0)); }));
-  sync();
-  const q = el("input",{type:"search", placeholder:"Cerca etichetta, descrizione, esempio…", "aria-label":"Cerca etichetta"});
-  q.addEventListener("input", () => {
-    const t = norm(q.value); const vis = new Set();
-    if (t) schemiRows.forEach(l => { if (norm(l.codice + " " + l.etichetta + " " + l.descrizione + " " + l.esempi).includes(t)){ vis.add(l.codice); let g = l.genitore; while (g && LABEL[g]){ vis.add(g); g = LABEL[g].genitore; } descendants(l.codice).forEach(x => vis.add(x)); } });
-    rowsEl.forEach(r => { r.hidden = !!t && !vis.has(r.dataset.code); });
-  });
+  const setOpen = (nd, o) => { const kd = nd.querySelector(":scope > .pk-kids"), cr = nd.querySelector(":scope > .pickrow .pk-car"); if (!kd) return; kd.hidden = !o; if (cr){ cr.textContent = o ? "▾" : "▸"; cr.setAttribute("aria-expanded", String(o)); } };
+  const addTree = (s, p, code, depth, parent) => {
+    const kidsEl = el("div",{class:"pk-kids", hidden:""}), {row, caret, count} = rowFor(s, p, code, depth);
+    nodes[code] = {count};
+    const kids = CHILDREN[code] || [], nd = el("div",{class:"pk-node"}, row, kidsEl);
+    if (kids.length){
+      caret.addEventListener("click", () => setOpen(nd, kidsEl.hidden));
+      if (!isSelLabel(LABEL[code])) row.addEventListener("click", e => { if (e.target === row || e.target.classList.contains("pl") || e.target.classList.contains("tg")) setOpen(nd, kidsEl.hidden); });
+    }
+    parent.append(nd);
+    kids.forEach(kd => addTree(s, p, kd, depth + 1, kidsEl));
+    if (kids.length && selIn(code)) setOpen(nd, true);
+  };
+  function drawTree(){
+    checks = []; Object.keys(nodes).forEach(c => delete nodes[c]); tree.replaceChildren();
+    const s = active.find(x => x.name === curS); if (!s) return;
+    s.planes.forEach(p => {
+      tree.append(el("div",{class:"pickplane"}, p.name, el("span",{class:"kv"}, isSingle(p) ? " · una scelta" : " · più scelte")));
+      p.roots.forEach(r => addTree(s, p, r, 0, tree));
+    });
+    sync();
+  }
+  function drawTabs(){
+    tabs.replaceChildren(...active.map(s => {
+      const n = u.etichette.filter(e => e.schema === s.name).length;
+      const b = el("button",{type:"button", role:"tab", "aria-selected":String(s.name === curS)}, schLabel(s.name), n ? el("span",{class:"pk-n"}, String(n)) : "");
+      b.addEventListener("click", () => { curS = s.name; save_("mdPickS", curS); q.value = ""; showSearch(); drawTree(); });
+      return b;
+    }));
+  }
+  const q = el("input",{type:"search", placeholder:"Cerca in tutti gli schemi attivi: codice, etichetta, descrizione, esempio…", "aria-label":"Cerca etichetta"});
+  function showSearch(){
+    const t = norm(q.value); resChecks = []; results.hidden = !t; tree.hidden = !!t;
+    if (!t){ results.replaceChildren(); sync(); return; }
+    const hits = [];
+    active.forEach(s => s.planes.forEach(p => schemiRows.filter(l => l.schema === s.name && l.piano === p.name && isSelLabel(l) && norm(l.codice + " " + l.etichetta + " " + l.descrizione + " " + l.esempi).includes(t)).forEach(l => hits.push({s, p, l}))));
+    hits.sort((a, b) => (norm(b.l.etichetta).startsWith(t) - norm(a.l.etichetta).startsWith(t)) || ((norm(b.l.codice) === t) - (norm(a.l.codice) === t)));
+    results.replaceChildren(...(hits.length ? hits.slice(0, 60).map(({s, p, l}) => {
+      const inp = el("input",{type:"checkbox", "aria-label":l.etichetta});
+      const path = []; let g = l.genitore; while (g && LABEL[g]){ path.unshift(LABEL[g].etichetta); g = LABEL[g].genitore; }
+      const row = el("label",{class:"pickrow", title:l.descrizione || ""}, inp, tagc(l.codice, labelColor(l.codice)), el("span",{class:"pl"}, l.etichetta), el("span",{class:"pd"}, [schLabel(s.name), p.name, ...path].join(" › ")));
+      inp.addEventListener("change", () => toggle(s.name, p, l.codice, inp.checked)); resChecks.push({inp, row, s:s.name, p:p.name, c:l.codice}); return row;
+    }) : [el("p",{class:"kv"}, "Nessuna etichetta trovata.")]));
+    sync();
+  }
+  q.addEventListener("input", showSearch);
+  q.addEventListener("keydown", e => { if (e.key === "Enter" && resChecks[0]){ e.preventDefault(); resChecks[0].inp.checked = !resChecks[0].inp.checked; resChecks[0].inp.dispatchEvent(new Event("change")); q.select(); } });
+  const dchk = el("input",{type:"checkbox"}); dchk.checked = !!showDesc;
+  dchk.addEventListener("change", () => { showDesc = dchk.checked; save_("mdPickDesc", showDesc); drawTree(); });
+  const expand = el("button",{type:"button", class:"ghost"}, "apri tutto"), collapse = el("button",{type:"button", class:"ghost"}, "chiudi tutto");
+  const setAll = o => tree.querySelectorAll(".pk-node").forEach(nd => setOpen(nd, o));
+  expand.addEventListener("click", () => setAll(true)); collapse.addEventListener("click", () => setAll(false));
   const close = el("button",{type:"button", class:"primary"}, "Fatto"); close.addEventListener("click", () => d.close());
   d.addEventListener("close", () => drawWork(), {once:true});
-  d.replaceChildren(el("h2",{}, "Etichette per il predicato " + (k + 1)), el("p",{class:"kv", style:"font-family:var(--serif)"}, "«" + u.testo + "»"), q,
-    active.length ? body : el("p",{class:"kv"}, "Nessuno schema attivo: attivane uno nella schermata di annotazione."), el("div",{class:"actions"}, close));
+  if (!active.length){
+    d.replaceChildren(el("div",{class:"pk-top"}, el("h2",{}, "Etichette per il predicato " + (k + 1)), el("p",{class:"kv"}, "Nessuno schema attivo: attivane uno nella schermata di annotazione.")), el("div",{class:"pk-body"}), el("div",{class:"actions pk-foot"}, close));
+  } else {
+    d.replaceChildren(
+      el("div",{class:"pk-top"}, el("h2",{}, "Etichette per il predicato " + (k + 1)), el("p",{class:"kv", style:"font-family:var(--serif);margin:0"}, "«" + u.testo + "»"), selBox, recBox, q, tabs),
+      el("div",{class:"pk-body"}, tree, results),
+      el("div",{class:"actions pk-foot"}, el("label",{class:"kv", style:"display:flex;gap:6px;align-items:center;margin-right:auto"}, dchk, "descrizioni"), expand, collapse, close));
+    drawTree();
+  }
   d.showModal(); q.focus();
 }
 async function annSave(goNext){
